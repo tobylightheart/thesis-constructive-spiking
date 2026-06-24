@@ -1,0 +1,332 @@
+
+% this file is called up by thesis.tex
+% content in this file will be fed into the main document
+
+%: ----------------------- introduction file header -----------------------
+\chapter{\chaptertitle{1}}
+\label{ch:introduction}
+
+% the code below specifies where the figures are stored
+\ifpdf
+    \graphicspath{{01_introduction/figures/PNG/}{01_introduction/figures/PDF/}{01_introduction/figures/}}
+\else
+    \graphicspath{{01_introduction/figures/EPS/}{01_introduction/figures/}}
+\fi
+
+
+% ----------------------------------------------------------------------
+%: ----------------------- introduction content ----------------------- 
+% ----------------------------------------------------------------------
+
+
+Artificial neural networks are developed to perform machine learning and to model biological neural systems for neuroscientific study.
+Criteria for the effectiveness of an artificial neural network (ANN) depend on the research field and application.
+An ANN may be considered an effective model in computational neuroscience if it sufficiently describes and predicts some behaviour of a biological neural system or represents an underlying computational process.
+The effectiveness of an ANN in machine learning and artificial intelligence depends on its performance in a given task, such as the detection or classification of patterns.
+Many machine learning tasks can be described in general terms as the prediction of output values from input data. 
+In both fields, open-ended research questions in the development and application of ANNs include:
+\begin{enumerate} 
+  \item What are effective models of network components?
+  \item What are effective neural network sizes and structures?
+\end{enumerate}
+
+In the field of machine learning, constructive algorithms and pruning algorithms have been developed to adapt the neural network size by adding or removing neurons and synapses.
+However, past developments of constructive algorithms have lacked a standard theoretical foundation, resulting in diffuse literature and varied terminology.
+Furthermore, the past development of constructive algorithms has not considered compatibility or effectiveness in simulations of biological neural networks.
+This thesis develops theory and methods for the automatic construction and structural adaptation of neural networks for computational neuroscience and machine learning.
+
+Algorithms and theory for the automatic construction of spiking neural networks are developed in this thesis for compatibility with simulations of biology.
+The developed constructive algorithms incorporate models of spike-timing-dependent plasticity (STDP) and successfully reproduce learning capabilities for the detection of hidden spike patterns.
+Neuron construction is demonstrated to be capable of performing one-shot learning and avoids overwriting connections and prior learning.
+In addition to applications in computational neuroscience, the theory and algorithms developed may be applied to machine learning.
+This introduction provides a brief background of important concepts and terminology and an overview of the thesis structure.
+
+
+\section{Background}
+
+The developments presented in this thesis draw from topics in machine learning and computational neuroscience.
+An overview of these topics, models, concepts and terminology is provided here to give context for the contributions of this thesis.
+
+
+\subsection{Machine Learning and Computational Neuroscience}
+
+Machine learning and computational neuroscience have different goals and requirements that guide the selection and design of neural network models.
+Task performance is a primary concern in machine learning research \citep{Mitchell1990}. % Machine Learning in Annual Reviews of Computer Science, 1990
+Purely theoretical developments and models inspired by biology may be of interest to the research community; however, these developments are unlikely to have a significant influence in machine learning research or practice unless they produce improvements task performance.
+Development of ANNs for machine learning is often done without concern for biologically plausibility and, therefore, may have limited or no applicability in neural network simulations for studies in neuroscience. 
+
+Computational neuroscience is principally concerned with the identification and reproduction of the computational processes of biological nervous systems.
+This may be approached through the development and simulation of models representing networks of biological neurons and the investigation of the computational processes that result.
+In this case, it is desirable that the models simulated are biologically plausible; however, it is also desirable to find the minimal set of model features to reproduce the computational capabilities of the biological system.
+It remains an ongoing effort in neuroscience to determine what aspects of the function and structure of biological neural networks are necessary to perform equivalent computational processes and what may be omitted in models. 
+
+Despite different goals, a finding in one field may encourage an investigation in the other and there are cases of convergent findings.
+For example, low-level features in artificial neural networks for computer vision may resemble the features detected by biological neurons in the primary visual cortex \citep{Serre2007}.
+Nevertheless, the difference in goals in the fields of machine learning and computational neuroscience can lead to a divergence in approaches.
+For example, error backpropagation is a standard method for supervised machine learning \citep{Rumelhart1986, Schmidhuber2015}; however, backprop is not widely considered to be biologically plausible and is not commonly implemented in simulations for neuroscience.
+
+
+\subsection{Neural Networks}
+
+While ANNs are used in machine learning and in computational neuroscience, the features and terminology may vary.
+This section describes the basic biological structure and function of neurons in networks and some standard terminology in computational neuroscience and machine learning.
+
+The fundamental components of a neural network model are the neurons and the connections between neurons.
+Neurons transmit signals to neurons down branching structures called axons and commonly receive signals from many other neurons through branching structures called dendrites (Figure~\ref{fig:biological_neurons_diagram}).
+The connection of an axon to any part of a neuron is a synapse.
+The build up of charge in a neuron can trigger a short spike (around 1-\SI{2}{\milli\second}) in the neuron potential that triggers the release of neurotransmitters at the axon terminals \citep{Gerstner2002}.
+The neurotransmitters are received or taken up by the dendrite, eliciting a change in the electrical charge of the receiving neuron.
+In artificial neural networks, the chemical or electrical properties of the synapse are often simplified to a single factor of amplification or attenuation called a weight.
+
+\begin{figure}
+\centering
+\includegraphics{biological_neurons_diagram_rev01.pdf}
+\caption{A simplified diagram of connected biological neurons and spike transmission. An increase in the presynaptic neuron charge can cause a sharp spike in the neuron membrane voltage (left). This voltage spike is transmitted down the axon and triggers a release of neurotransmitters across the synapse (middle). The synaptic transmission to the postsynaptic neuron may produce an increase in the membrane voltage that may lead to a postsynaptic spike (right). \citep[See][for more detailed descriptions.]{Gerstner2002} }
+\label{fig:biological_neurons_diagram}
+\end{figure}
+
+Neurons are often identified with respect to their relationship with the synapse as either being the presynaptic neuron (emitting neurotransmitters) or the postsynaptic neuron (receiving neurotransmitters).
+A presynaptic neuron spike may induce an excitatory postsynaptic potential (EPSP), increasing the chance of a postsynaptic spike, or an inhibitory postsynaptic potential (IPSP), decreasing the chance of a postsynaptic spike, depending on the neurotransmitter that the presynaptic neuron releases \citep{Gerstner2002, Dayan2001}.
+
+Biological brains have many regions with order in the spatial distribution and function of neurons and connections \citep{Blumenfeld2010}; nuclei (groups of similar neurons) and layers are common neural structures.
+Neuron connections may progress in a forward stream from one layer or group to another.
+Neurons can also have recurrent connections, that is, connections backwards to neurons in earlier layers or lateral connections to neurons in the same layer or group.
+
+Spiking neuron models may have varying levels of detail from modelling of ion flow to simplified representations of neuron cell membrane voltage \citep{Gerstner2002, Izhikevich2004}.
+Increasing neuron model detail, however, results in significant computational expense and may decrease the number of neurons that it is feasible to simulate.
+Nevertheless, with continued improvements in computing power, it has become possible to simulate neural networks composed of spiking neuron models, and these simulations are now commonplace in computational neuroscience research.
+
+Research has also applied spiking neural networks and learning algorithms in robotics \citep{Arena2009} and machine learning \citep{Lee2016}.
+Theoretical findings have shown that networks of spiking neurons have an advantage in computational power over networks of time-independent sigmoid neurons \citep{Maass1997a}.
+Time-dependent neuron and network models can intuitively be expected to have intrinsic capabilities for solving time-dependent learning tasks. 
+Despite these potential advantages, spiking neural networks have received significantly less attention than networks of time-independent neurons from the machine learning community.
+
+Machine learning is largely dominated by time-independent neuron models which are computationally inexpensive, have well-studied and effective learning algorithms, and form the basis of many state-of-the-art learning systems \citep{Schmidhuber2015}.
+Recently, many advances in machine learning performance have been the result of a combination of improved computing power and deep neural networks, that is, networks with many layers, neurons and connections (Figure~\ref{fig:multilayer_perceptron}).
+Spiking neural networks lack similar standards for models and training algorithms but may be suitable for tasks outside of the present standards of machine learning.
+
+\begin{figure}
+\centering
+\includegraphics{multilayer_perceptron_rev01.pdf}
+\caption{A general diagram for the architecture of a deep feed-forward neural network or multilayer perceptron. The input layer receives a vector of numerical values ($\mathbf{x} \in \mathbb{R}^{n}$). The output of each subsequent node is a function of the sum of weighted inputs to that node; each layer may have a different number of nodes. Upon computing the output values of all of the nodes, a vector of numerical values ($\mathbf{y} \in \mathbb{R}^{m}$) can be read from the output layer. Learning algorithms are used to adjust the matrices of weights ($\textbf{W}$) between layers that includes weighted input from a constant value bias node ($b$). }
+\label{fig:multilayer_perceptron}
+\end{figure}
+
+
+\subsection{Training and Plasticity}
+\label{ch:introduction:sec:training_and_plasticity}
+
+Iterative training algorithms make incremental changes to the network parameters to detect patterns in data.
+Training algorithms are a central component in many machine learning implementations of ANNs, including deep neural networks \citep{Schmidhuber2015}. 
+Different methods of ANN training are available depending on the type of learning task: two broad learning task categories are supervised learning and unsupervised learning.
+
+Supervised learning tasks have training input samples paired with desired outputs, allowing the calculation of the network output error.
+The aim of supervised learning is to correctly predict desired outputs in training and generalise to make successful output predictions for new input samples.
+Many supervised learning methods are variants of error backpropagation \citep{Rumelhart1986, Hagan1994, Schmidhuber2015}, often referred to as backprop.
+Backprop begins with the forward calculation of neuron activations, network outputs and the cost of output errors. 
+Then calculations to estimate the change in error from changing individual connection weights are performed backwards through the network from the output neurons to the input.
+The connection weights are then updated using these estimates and the next forward calculations are performed.
+
+There are many approaches to performing backprop training \citep{Montavon2012}.
+Estimating changes in error from changes in connection weights may use gradients (first-order derivatives) or include an estimate or calculation of the Hessian matrix (second-order derivatives).
+Training algorithms may require processing the entire training set (batch training) before updating the connection weights or may perform stochastic updates, based on subsets or mini-batches of the training data.
+Stochastic gradient descent (SGD) has been found to be effective and memory efficient for use in deep neural networks \citep{Montavon2012, Sutskever2013, Ioffe2015, Goyal2017}.
+
+Unsupervised learning algorithms detect patterns in input data without any associated desired output data or other external feedback.
+A collection of unsupervised learning algorithms for ANNs are related to Hebb's Rule, which is often phrased as: neurons that fire together, wire together.
+Formalisations of Hebbian learning with weight normalisation have been found to perform an equivalent operation to principal component analysis \citep{Oja1982}.
+Competitive learning \citep{Kohonen1982} is also related to Hebbian learning with the addition of lateral inhibition or depression of neurons that do not have the strongest response.
+Many unsupervised learning algorithms, including competitive Hebbian learning \citep{Kohonen1982}, may be used as models of biological learning.
+Deep neural networks have also been found to have improved performance outcomes with a pre-training phase of iterative unsupervised learning algorithms for regenerating network inputs \citep{Erhan2010}.
+
+Success in training deep neural networks has resulted in state-of-the-art performance in a wide range of machine learning tasks \citep{Schmidhuber2015}.
+Nevertheless, increasing neural network sizes increases the capability of the network to overfit the training data \citep{Srivastava2014}.
+In addition to evaluating training on a validation data set and stopping when overfitting is observed, the need to prevent overfitting has spurred the adoption of processes such as data augmentation and neuron drop-out \citep{Krizhevsky2012, Srivastava2014}.
+Data augmentation is performed on training data samples to create larger and more varied training data sets.
+Neuron drop-out is a process of randomly selecting neurons to temporarily exclude during training, resulting in improved robustness from neurons distributing the handling of processing.
+
+The improvements in performance from deep neural networks have come with significant computational costs and training times to handle the enormous data sets and to train large numbers of network parameters.
+Techniques for parallelisation of deep neural network training can spread the computational cost over large numbers of processing units and substantially reduce training times \citep{Goyal2017}.
+Nevertheless, the computational cost and time to train deep neural networks impede their development.
+
+The low-level features of a trained deep neural network may be capable of being reused or transferred for learning other similar tasks, for example in image recognition \citep{Yosinski2014}.
+Once a network is trained for one task, training the network for a second task can overwrite previous training results and cause `catastrophic forgetting' \citep{Goodfellow2013}.
+Determining important connections and holding their weights constant can improve retention when sequentially learning tasks \citep{Kirkpatrick2017}; however, the size of the neural network will constrain the total number of tasks that can be learned.
+Algorithms that increase the number of neurons and connections are developed in this thesis as an approach to continual learning.
+
+
+Unlike time-independent neuron models used in deep neural networks that are primarily trained through backprop, spiking neural networks do not have a similar standard training algorithm. 
+Supervised training algorithms for spiking neural networks have been developed \citep{Kasinski2006, Ponulak2010, Gardner2016}.
+Modifications to allow backprop to be applied to spiking networks have also been developed \citep{Lee2016}; however, the biological plausibility of backpropagation has long been disputed \citep{Lillicrap2016}.
+Given spiking neural networks are often implemented for their greater biological accuracy, biologically plausible training methods are often preferred.
+
+The biological equivalent of training algorithms are processes that modify the efficacy of synaptic transmissions, also referred to as processes of synaptic plasticity or neuroplasticity.
+Biological observations of spike-timing-dependent plasticity (STDP) have been the basis for the development of models of unsupervised learning for spiking neural networks \citep{Bi1998, Caporale2008, Morrison2008}.
+As the name implies, the updates to the synapse weight are a function of the relative timing of spikes of the presynaptic neuron and postsynaptic neuron.
+In the standard model of STDP, synapses are potentiated (increase weight) when the presynaptic neuron spike precedes the postsynaptic neuron spike (Figure~\ref{fig:intro_stdp_curve}). 
+Synapses are depressed (decrease weight) when the presynaptic neuron spike occurs shortly after postsynaptic neuron spike. 
+
+\begin{figure}
+\centering
+\includegraphics{fig_stdp_curve_r02.pdf}
+\caption{A graphical representation of a common spike-timing-dependent plasticity curve shape. A presynaptic neuron spike time ($t^{f}_{\text{pre}}$) and a postsynaptic neuron spike time ($t^{f}_{\text{post}}$) are represented as spikes on the respective horizontal lines. The synaptic weight update produced by this relative spike timing is indicated with a dashed line. Note that this idealised STDP model has a discontinuity when the presynaptic neuron and postsynaptic neuron spike simultaneously; here, equal spike times produce a negative weight update.}
+\label{fig:intro_stdp_curve}
+\end{figure}
+
+Studies have focused on improving the biological accuracy of STDP models \citep{Pfister2006, Morrison2008} and investigating the learning outcomes and capabilities of these models \citep{Abbott2000, Song2000, Legenstein2005}.
+Spike-timing-dependent plasticity models are capable of tuning neuron weights to detect the start of repeating spike patterns even when the majority of the input is noise \citep{Masquelier2008a, Masquelier2008b}.
+The tuning through STDP has also been demonstrated in simulations to spontaneously develop important neural responses in biological vision: motion- or direction-selective cells \citep{Wenisch2005} and orientation-selective cells \citep{Masquelier2012}.
+Models of STDP have been implemented to perform learning for robotics and artificial intelligence tasks \citep{Arena2009, Bouganis2010, Masquelier2007}.
+The demonstrated learning capabilities and simplicity of STDP have been strong factors in its adoption as a model of biological learning.
+
+Developing successful demonstrations of biological learning models or machine learning systems may be informed by past developments, but ultimately, new developments often appear to be a matter of intuition and trial-and-error.
+The training algorithm or model of plasticity is a part of that development; however, the learning performance is also intrinsically linked to the size and structure of the neural network.
+Reports of successful novel deep neural network designs often provide a thorough description of the neural network structure, but the design process that led to that structure is often not communicated.
+For complex perception tasks, there is still insufficient understanding to accurately predict the performance of a given network size and structure prior to training.
+Known structures in biological neural networks may be used to guide the arrangements and ratios of neurons and connections in models of biology, but the choice of the number of neurons and connections to simulate may remain a matter of prediction, estimation, and trial-and-error refinements.
+
+In the past, methods have been developed for automating the selection of the neural network size by incrementally increasing the number of neurons and connections in an artificial neural network \citep{Ash1989, Fahlman1990, Fritzke1995}.
+Constructive algorithms have shown some success and promise in recent developments \citep{Schliebs2013, Fukushima2014}; however, constructive neural networks have had limited adoption in machine learning and computational neuroscience.
+
+
+\subsection{Constructive Neural Networks and Growth}
+
+A constructive neural network incorporates algorithms that can add neurons and connections into the operation of an artificial neural network.
+Algorithms for constructing neural networks have been applied to machine learning tasks to automatically find a network structure that meets performance requirements \citep{Nicoletti2009}.
+Early constructive neural network developments were spurred by the challenge of selecting hidden layer sizes for multilayer perceptrons.
+Figure~\ref{fig:constructive_neural_network_dnc} gives a simplified diagrammatic representation of Dynamic Node Creation \citep{Ash1989}, an early constructive algorithm for multilayer perceptrons.
+
+Despite common objectives, the constructive neural network literature is diffuse and without a common theoretical foundation. 
+This is apparent in the range of terms used in literature, where networks that add neurons and connections are also commonly referred to as growing neural networks \citep{Fritzke1995, Huang2005} and evolving connectionist systems \citep{Watts2009}.
+The terms `growing' and `evolving' have biological interpretations that can introduce additional confusion in the contexts of neural networks and computer science.
+Therefore, this thesis will use the phrases `constructive algorithm' and `constructive neural network'.
+
+\begin{figure}
+\centering
+\includegraphics{constructive_neural_network_dnc.pdf}
+\caption{A simplified diagram of the process of Dynamic Node Creation \citep{Ash1989}. A multilayer perceptron is trained using backprop until a stopping condition. If the change in error ($\Delta E$) falls below a threshold then a new neuron is added to the hidden layer with full connections from the input layer and to the output layer. }
+\label{fig:constructive_neural_network_dnc}
+\end{figure}
+
+Constructive algorithms for deep neural networks have received little attention \citep[exceptions include:][]{Fukushima2014, Mundt2017}.
+Deep neural networks are often large enough to contain superfluous connections after training; as a result, algorithms for compressing and pruning neurons and connections have received attention for reducing memory and computational costs of operating trained deep neural networks \citep{Han2015}.
+However, pruning algorithms do not, in general, aid in selecting efficient initial neural network sizes or speed up training.
+
+Constructive neural networks have strengths that may complement the iterative training of connection weights. %discussed in Section~\ref{ch:introduction:sec:training_and_plasticity}.
+Constructive algorithms may speed up training by immediately correcting poor performance through the construction of new neurons and connections.
+Network construction can be performed without modifying existing connection weights; therefore, construction could be expected to have a reduced likelihood of causing interference or catastrophic forgetting.
+If constructive algorithms can be successful demonstrated to achieve these capabilities, then these algorithms may contribute to the development of systems for on-line continual learning.
+
+Constructive algorithms can provide strict rules for creating neurons and synapses based on the performance of the network; therefore, the burden of hand-designing neural network structures may be significantly reduced and replaced with the design of constructive algorithms.
+Automated approaches to selecting neural network sizes can also provide estimates of task complexity \citep{Mundt2017}.
+At present however, the lack of standard terminology for constructive neural networks also manifests as a lack of proposals for general design methodologies and standard processes of constructive algorithms.
+As a result, literature often presents constructive algorithms without a clear description of the similarity of algorithm processes to those of other algorithms or providing rigorous analysis of algorithm variations.
+
+A number of constructive neural networks have been developed to operate with specific spiking neuron models (these will be examined in detail in the Chapter~\ref{ch:review_and_analysis_of_literature}).
+However, the constructive algorithms for spiking neural networks found in literature \citep{Atsumi2005, Takita2005, Wysoski2006} were developed in the context of machine learning and, therefore, have been developed with little or no concern for their use in simulations of biology.
+No investigations or proposals for constructive algorithms compatible with biologically plausible simulations of neural networks have been found in prior literature.
+
+Biological mechanisms for growing new neurons (neurogenesis) and new synapses (synaptogenesis) have been observed in mammalian brains and have been modelled \citep{Butz2006, Aimone2014, Takizawa2012}.
+Detailed models of neurogenesis and synaptogenesis may be incorporated into simulations of biological neural systems.
+However, neural growth processes in mature neural networks are often slow and small in scale; therefore, models of biological growth processes may have limited applicability in automating the selection and adaptation of neural network sizes and structures.
+
+
+\section{Summary of Thesis}
+
+%The contributions and structure of this thesis is provided here.
+This thesis makes a number of original contributions in theory, algorithms and experiments using constructive neural networks for simulations of biological neural networks.
+These contributions and their significance are summarised here, then the structure of the thesis is outlined and publications arising from this work are listed.
+
+
+\subsection{Contributions and Significance}
+\label{ch:introduction:sec:contributions_and_significance}
+
+% Theory for the analysis and design of neural networks: component identification and spike-timing-dependent construction.
+The first contribution of this thesis is in the analysis and design of constructive neural networks.
+This thesis defines a set of standard components in constructive neural networks then uses these definitions as the basis of a methodology for the decomposition, comparison and design of constructive algorithms.
+This methodology is demonstrated in this thesis in the review of literature and the design of novel constructive algorithms.
+Additionally, spike-timing-dependent construction is proposed as a distinct class of constructive algorithms with processes dependent on the timing of neuron spikes.
+
+This contribution is significant to the research and design of constructive neural networks.
+Past literature often treats constructive algorithms as indivisible rather than as collections of processes with some standard components.
+As a result, comparisons of variations in the processes of a constructive algorithm are uncommon in literature.
+Without adequate decomposition of constructive algorithms into base processes, incremental development and investigation cannot occur. 
+This hinders the discovery of general rules and factors in the performance of constructive algorithms.
+The identification of standard components in constructive algorithms also provides a guide to improving the consensus on terminology; otherwise, conditions will remain challenging for researchers to maintain awareness of similar research efforts.
+
+
+% Simulation expansion and contraction principles and assumptions for the design of algorithms that are applicable in simulations of biology.
+The second contribution of this thesis is in the introduction and development of concepts of neural network simulation expansion and contraction.
+Important distinctions between construction and expansion (and between contraction and pruning) in simulated neural networks are proposed and elucidated.
+From the basic concepts of simulation expansion and contraction, principles and assumptions for the design of constructive algorithms that are compatible with simulations of biological neural networks are developed.
+
+The concepts of simulation expansion and contraction provide a new approach to the design of algorithms that dynamically select the size of a neural network for machine learning and computational neuroscience.
+Of additional significance for studies in computational neuroscience, no other constructive algorithms for spiking neural networks found in literature have claimed to be compatible with simulations of biological neural networks.
+Constructive algorithms can provide an objective approach to neural network size selection and shift the design effort from trial-and-error testing of network sizes to the selection of constructive algorithm processes and parameters.
+A neural network simulation that incorporates a constructive algorithm may accommodate greater changes in simulation conditions than a non-constructive simulation, without the need to cease and redesign the network structure.
+
+% Design and analysis of constructive algorithms developed from expansion and contraction principles: methods of estimating STDP; proxy neurons simulation for expansion; evaluation of constructive algorithms under a range of conditions.
+The third contribution is in the development of novel constructive algorithm processes.
+The constructive algorithms processes are based on the standard components proposed and principles of simulation expansion for compatibility with simulated studies of neuroplasticity.
+Processes for calculating synapse weights for new neurons are developed from models of spike-timing-dependent plasticity (STDP).
+A process for evaluating the neural network performance and triggering neuron construction is also developed from the assumption that the simulated neural network exists within a larger hypothetical neural system.
+A neuron is simulated as a proxy for neurons that are not simulated but exist in the larger neural system.
+The activity of this neuron is controlled to trigger neuron construction and provide postsynaptic spike time estimates for calculating new synapse weights.
+
+The fourth contribution is in the successful demonstration of the novel constructive algorithms in simulations of pattern detection through STDP.
+Constructive algorithms are applied to reproductions of a simulated study of STDP that tune neurons to detect a repeating hidden spike pattern \citep{Masquelier2008a} and a study of STDP resulting in neurons competing to detect repeating hidden spike patterns \citep{Masquelier2008b}.
+These past studies present challenging conditions for the constructive algorithm; however, constructed neurons produces comparable rates of learning performance, demonstrating compatibility with the simulated studies of STDP.
+Extensions to the simulations of competitive pattern detection demonstrate that the constructive algorithm can perform continual learning in long simulations with new hidden spike patterns learned in one shot by constructing neurons.
+
+The results from simulations strengthen the case for the compatibility of constructive algorithms in simulated models of biological learning.
+The advantages of objective approaches to neural network size selection and dynamic structural responses to changes in simulation conditions are demonstrated: the simulation responds automatically to new spike patterns in a continuous network simulation without interfering with previously tuned connections.
+This suggests that constructive algorithms developed using the concepts and approaches presented in this thesis may have broad applications in simulated studies in computational neuroscience.
+
+The success of the developed constructive algorithm in biologically-related learning tasks is expected to be transferable to applications in machine learning.
+Data values in machine learning tasks may be represented as neuron spike times with similar properties to the spike patterns in presented simulations.
+The constructive algorithm demonstrated the capability to learn new patterns in one shot without the modification of existing neurons.
+This indicates that constructive algorithms may be a successful approach to speeding up learning convergence and avoiding catastrophic forgetting.
+
+
+\subsection{Structure}
+
+This thesis is structured to present the theoretical developments in a progressive and logical manner that is then followed by empirical validation and investigations of constructive algorithm performance.
+The thesis introduction chapter (Chapter~\ref{ch:introduction}) is followed by a review of literature (Chapter~\ref{ch:review_and_analysis_of_literature}).
+Definitions and fundamental processes of constructive algorithms are first proposed and then used in the review of constructive spiking neural network literature.
+The definition of spike-timing-dependent construction is also developed and applied in the examination of constructive spiking neural networks.
+
+Following the review of literature, concepts and principles for neural network simulation expansion and contraction are proposed, developed and contrasted with definitions of network construction and pruning in Chapter~\ref{ch:simulation_expansion_and_stdp_estimation} (\chaptertitle{3}).
+The assumptions and principles for simulation expansion are applied to the development of STDP estimation methods for calculating synapse weights for new neurons.
+The developed methods for synapse weight estimation are numerically validated in Chapter~\ref{ch:validation_of_stdp_estimation} (\chaptertitle{4}). 
+This chapter presents a study that empirically confirms the correctness of STDP estimation equations for the given assumptions and then presents a quantitative analysis of STDP estimate sensitivity to input spike noise.
+
+In Chapter~\ref{ch:proxy_neuron_simulation_for_expansion} (\chaptertitle{5}) methods are presented for simulating neurons to predict effective construction times and to predict postsynaptic spike times for STDP estimation. 
+Assuming the simulated neural network is a subset of a larger neural system, the neuron simulated to trigger construction is interpreted as a proxy of neurons outside the simulation subset. 
+The results of proxy neuron spike-triggered construction are examined for input spike patterns with varying levels of noise.
+
+Constructive algorithms with a variety of STDP estimation processes are evaluated in simulations based on a past study of hidden spike pattern detection through STDP \citep{Masquelier2008a}; details and results of this simulated study are presented in Chapter~\ref{ch:hidden_spike_pattern_detection} (\chaptertitle{6}).
+The constructive algorithms are refined from findings and applied to simulations of the competitive detection of multiple hidden spike patterns through STDP \citep{Masquelier2008b}; details and results of this simulated study are presented in Chapter~\ref{ch:simulation_expansion_for_multiple_spike_patterns} (\chaptertitle{7}).
+The thesis concludes with a discussion (Chapter~\ref{ch:discussion}), which reviews the original contributions and findings presented in this thesis, discusses the significance and broader context of developments, and proposes future directions of research.
+
+
+\subsection{Publications}
+
+At the time of submission, a number of publications have been produced in the process of developing the work presented in this thesis:
+\begin{itemize}
+  \item T. Lightheart, S. Grainger, and T.-F. Lu (2010). A constructive spiking neural network for reinforcement learning in autonomous control, \textit{Australasian Conference on Robotics and Automation 2010}, Brisbane, Australia.
+  \item T. Lightheart, S. Grainger, and T.-F. Lu (2011). Constructive network reinforcement learning for autonomous mobile robots, \textit{International Conference on Mechatronics Technology 2011}, Melbourne, Australia.
+  \item T. Lightheart, S. Grainger, and T.-F. Lu (2013). Spike-timing-dependent construction, \textit{Neural Computation}, vol. 25(10), pp. 2611--2645.
+  \item T. Lightheart, S. Grainger, and T.-F. Lu (2017). Continual one-shot learning of hidden spike-patterns with neural network simulation expansion and STDP convergence predictions, \textit{ArXiv e-prints}, \url{https://arxiv.org/abs/1708.09072}.
+\end{itemize}
+
+The conference papers `A constructive spiking neural network for reinforcement learning autonomous control' \citep{Lightheart2010} and `Constructive network reinforcement learning in autonomous mobile robots' \citep{Lightheart2011} present early conceptual developments that lead to the work presented in this thesis.
+The contents of the journal paper `Spike-timing-dependent construction' \citep{Lightheart2013} have been developed and extended into Chapters~\ref{ch:review_and_analysis_of_literature} and \ref{ch:simulation_expansion_and_stdp_estimation}.
+The contents of the journal paper `Continual one-shot learning of hidden spike-patterns with neural network simulation expansion and STDP convergence predictions' have been adapted from Chapter~\ref{ch:simulation_expansion_for_multiple_spike_patterns}.
+
+
+
+
+% ----------------------------------------------------------------------
+
+
+

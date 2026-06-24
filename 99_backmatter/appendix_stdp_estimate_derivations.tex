@@ -1,0 +1,292 @@
+
+% this file is called up by thesis.tex
+% content in this file will be fed into the main document
+
+
+%: ----------------------- name of appendix  -------------------------
+%\appendix
+\chapter{STDP Estimate Derivations}
+\label{appendix:stdp_estimate_derivations}
+
+%: ----------------------- paths to graphics ------------------------
+
+% change according to folder and file names
+\graphicspath{{99_backmatter/figures/}}
+%\graphicspath{4/figures/}
+%\ifpdf
+%    \graphicspath{{X/figures/PNG/}{X/figures/PDF/}{X/figures/}}
+%\else
+%    \graphicspath{{X/figures/EPS/}{X/figures/}}
+%\fi
+
+%: ----------------------- contents from here ------------------------
+
+Equations for calculating synapse weights for neuron construction were developed from spike-timing-dependent plasticity (STDP) estimates (see Section~\ref{ch:sease:sec:calculating_weights_from_stdp}).
+Derivations for equations for estimating multiplicative STDP are provided here.
+
+The estimates are derived from the online nearest-neighbour STDP model.
+The online updating of the synapse weight, $w_{i,j}$, between postsynaptic neuron $i$ and presynaptic neuron $j$ occurs at the times of neuron spikes.
+The nearest neighbour STDP model only updates synapse weights for the first postsynaptic neuron spike after a presynaptic neuron spike and the first presynaptic neuron spike after a postsynaptic neuron spike.
+% ($t^{(f-1)}_{i} \leq t^{(g)}_{j} < t^{(f)}_{i} \leq t^{(g+1)}_{j}$)
+%The STDP depression updates only occur for the first presynaptic neuron spike, $t^{g+1}_{j}$, after a postsynaptic neuron spike: $t^{(g)}_{j} < t^{(f)}_{i}\leq  t^{(g+1)}_{j} < t^{(f+1)}_{i}$.
+For further details see Section~\ref{ch:sease:sec:spike_timing_dependent_plasticity}.
+
+The estimation of past STDP assumes that a predicted relative spike timing of neurons was repeated in the past and was responsible for all past synaptic plasticity of significance.
+%All other synaptic plasticity is assumed to be negligible.
+Therefore STDP estimates can be represented simply in terms of the discrete number of iterations, $m$, the positive STDP factor, $\Delta w_{+}$ for presynaptic then postsynaptic spike order, and the negative STDP factor, $-\Delta w_{-}$ for postsynaptic then presynaptic spike order.
+The values of $\Delta w_{+}$ and $\Delta w_{-}$ are calculated based on the recorded relative spike timing of neurons and the STDP curve (Figure~\ref{fig:stdp_curve}).
+
+In summary, the equations for positive multiplicative STDP updates used in derivations can be represented,
+\begin{align}
+	w_{i,j}[m] &= w_{i,j}[m-1] + (w_{\text{max}} - w_{i,j}[m-1]) \cdot \Delta w_{+}, \nonumber \\
+	w_{i,j}[m] &= (1 - \Delta w_{+}) w_{i,j}[m-1] + w_{\max} \Delta w_{+}.
+	\label{eq:mstdp_update_pos_apx_a}
+\end{align}
+The equations for negative multiplicative STDP updates can be represented,
+\begin{align}
+ 	w_{i,j}[m] &= w_{i,j}[m-1] + (w_{\min} - w_{i,j}[m-1]) \cdot \Delta w_{-}, \nonumber \\
+	w_{i,j}[m] &= (1 - \Delta w_{-}) w_{i,j}[m-1] + w_{\min} \Delta w_{-}.
+	\label{eq:mstdp_update_neg_apx_a}
+\end{align}
+
+
+\section{Sum of Multiplicative STDP Updates}
+
+Derivations for synapse weight calculations of multiplicative STDP updates for $M$  iterations of a spike pair or spike triplet are produced using the sum of a geometric series.
+Two cases are provided here: the only eligible presynaptic spike produces depression; and eligible presynaptic spikes occur in a spike triplet with presynaptic spikes before and after a predicted postsynaptic spike time resulting in a depressing and potentiating update.
+
+
+\subsection{Multiplicative STDP Depression}
+\label{appendix:sed:sec:exact_depression}
+
+This section presents the derivation of an equation for the direct calculation of a synapse weight based on an estimate of $M$ iterations of a depressing multiplicative STDP update. %can be simplified through collecting the terms for each subsequent weight update.
+First, the equation for multiplicative STDP updates for depression can be applied iteratively on the initial synapse weight $w_{i,j}[0]$,
+\begin{align}
+  w_{i,j}[1] &= (1 - \Delta w_{-}) w_{i,j}[0] + w_{\text{min}}\Delta w_{-}, \nonumber \\
+  w_{i,j}[2] &= (1 - \Delta w_{-}) w_{i,j}[1] + w_{\text{min}}\Delta w_{-}, \nonumber \\
+  w_{i,j}[2] &=  (1 - \Delta w_{-})^{2} w_{i,j}[0] + (1 - \Delta w_{-})w_{\text{min}}\Delta w_{-} + w_{\text{min}}\Delta w_{-},  \nonumber \\
+  w_{i,j}[3] &= (1 - \Delta w_{-})^{3} w_{i,j}[0] + (1 - \Delta w_{-})^{2}w_{\text{min}}\Delta w_{-} \nonumber \\
+  & \qquad+ (1 - \Delta w_{-})w_{\text{min}}\Delta w_{-} + w_{\text{min}}\Delta w_{-},  \nonumber \\
+  & \qquad \vdots \nonumber \\
+  w_{i,j}[M] &= (1 - \Delta w_{-})^{M} w_{i,j}[0] + (1 - \Delta w_{-})^{M-1}w_{\text{min}}\Delta w_{-}+ \dots  \nonumber \\
+  & \qquad + (1 - \Delta w_{-})^{2}w_{\text{min}}\Delta w_{-} + (1 - \Delta w_{-})w_{\text{min}}\Delta w_{-} + w_{\text{min}}\Delta w_{-}. \label{eq:mSTDP_weight_m_negative}
+\end{align}  
+The sum of a geometric series with a base of $w_{\min} \Delta w_{-}$ and ratio of $(1 - \Delta w_{-})$ can be extracted,
+\begin{align*}
+  S_{\text{D},M-1} &= (1 - \Delta w_{-})^{M-1}w_{\text{min}}\Delta w_{-}+ (1 - \Delta w_{-})^{M-2}w_{\text{min}}\Delta w_{-} +  \dots \nonumber \\
+    & \qquad + (1 - \Delta w_{-})^{2}w_\text{min}\Delta w_{-} + (1 - \Delta w_{-})w_{\text{min}}\Delta w_{-} + w_{\text{min}}\Delta w_{-}. \nonumber
+\end{align*}
+The solution to this sum of a geometric series may be simplified through expansion using a factor $[1 - (1 - \Delta w_{-})]$ and then cancelling terms,
+\begin{align*}    
+  [1-(1-\Delta w_{-})] \cdot S_{\text{D},M-1} &= (1 - \Delta w_{-})^{M-1}w_{\text{min}}\Delta w_{-} \nonumber \\
+  		& \qquad + \dots \nonumber \\
+	%& \qquad + (1 - \Delta w_{+})^{M-2}w_{\text{max}}\Delta w_{+} +  \dots  \nonumber \\
+		& \qquad + (1 - \Delta w_{-})w_{\text{min}}\Delta w_{-} \nonumber \\
+		& \qquad + w_{\text{min}}\Delta w_{-} \nonumber \\
+		& \qquad - (1 - \Delta w_{-})^{M}w_{\text{min}}\Delta w_{-} \nonumber \\
+		& \qquad - (1 - \Delta w_{-})^{M-1}w_{\text{min}}\Delta w_{-} \nonumber \\
+		& \qquad -  \dots  \nonumber \\
+		& \qquad - (1 - \Delta w_{-})w_{\text{min}}\Delta w_{-}, \nonumber \\
+  	[1-(1-\Delta w_{-})] \cdot S_{\text{D},M-1} &= w_\text{min}\Delta w_{-} - (1 - \Delta w_{-})^{M}w_{\text{min}}\Delta w_{-},
+\end{align*}
+\begin{align}
+  S_{\text{D},M-1} &= \frac{w_{\text{min}}\Delta w_{-} - (1 - \Delta w_{-})^{M}w_{\text{min}}\Delta w_{-}}{1-(1-\Delta w_{-})}, \nonumber \\
+  S_{\text{D},M-1} &= w_{\text{min}} - (1 - \Delta w_{-})^{M}w_{\min}. \label{eq:mSTDP_sum_negative}
+\end{align}  
+Substituting the sum of the geometric series (Equation~\ref{eq:mSTDP_sum_negative}) into the weight after the $M^{\text{th}}$ update (Equation~\ref{eq:mSTDP_weight_m_negative}) gives a direct solution:
+\begin{align}
+  w_{i,j}[M] &= (1 - \Delta w_{-})^{M} w_{i,j}[0] + S_{D,M-1}, \nonumber \\
+  w_{i,j}[M] &= (1 - \Delta w_{-})^{M} w_{i,j}[0] + w_{\text{min}} - (1 - \Delta w_{-})^{M}w_{\text{min}}, \nonumber \\
+  w_{i,j}[M] &= w_{\text{min}} + (w_{i,j}[0] - w_{\text{min}})(1 - \Delta w_{-})^{M}.
+\end{align}
+This synapse weight resulting from discrete updates can be used as the weight value at the construction time,
+\begin{equation}
+  \hat{w}_{i,j}(t_{c}) = w_{i,j}[M] = w_{\text{min}} + (w_{i,j}[0] - w_{\text{min}})(1 - \Delta w_{-})^{M}.
+\end{equation}
+This concludes the derivation of the synapse weight calculation based on $M$ iterations of a depressing multiplicative STDP update.
+
+
+
+\subsection{Multiplicative STDP Spike Triplet}
+\label{appendix:sed:sec:exact_triplet}
+
+This section presents the derivation of an equation for the direct calculation of a synapse weight based on an estimate of $M$ iterations of a pre-post-pre spike triplet that produces both depressing and potentiating multiplicative STDP updates. %can be simplified through collecting the terms for each subsequent weight update.
+The equations for multiplicative STDP updates can be applied iteratively on the initial synapse weight $w_{i,j}[0]$.
+The first update results from the pre-post spike pair and causes an increase in synapse weight,
+\begin{equation}
+	w^{*}_{i,j}[1] = (1 - \Delta w_{+}) w_{i,j}[0] + w_{\max} \Delta w_{+}.
+\end{equation}
+Here the superscript asterisk, $w^{*}_{i,j}[m]$, is used to denote the intermediate weight value in the $m^{\text{th}}$ iteration of the spike triplet.
+Next the post-pre spike pair occurs and decreases the synapse weight,
+\begin{align}
+	w_{i,j}[1] &= (1 - \Delta w_{-}) w^{*}_{i,j}[1] + w_{\min} \Delta w_{-} \nonumber \\
+		&= (1 - \Delta w_{-}) [(1 - \Delta w_{+}) w_{i,j}[0] + w_{\max} \Delta w_{+}] + w_{\min} \Delta w_{-} \nonumber \\
+		&= (1 - \Delta w_{+}) (1 - \Delta w_{-}) w_{i,j}[0] + (1 - \Delta w_{-}) w_{\max} \Delta w_{+} + w_{\min} \Delta w_{-}.
+\end{align}
+This can be repeated iteratively up to $M$ iterations,
+\begin{align}
+	w^{*}_{i,j}[2] &= (1 - \Delta w_{+}) w_{i,j}[1] + w_{\max} \Delta w_{+}, \nonumber \\
+		&= (1 - \Delta w_{+})[ (1 - \Delta w_{+}) (1 - \Delta w_{-}) w_{i,j}[0] + (1 - \Delta w_{-}) w_{\max} \Delta w_{+} + w_{\min} \Delta w_{-} ] \nonumber \\
+		& \qquad + w_{\max} \Delta w_{+}, \nonumber \\
+		&= (1 - \Delta w_{+})^{2} (1 - \Delta w_{-}) w_{i,j}[0] + (1 - \Delta w_{+})(1 - \Delta w_{-}) w_{\max} \Delta w_{+} \nonumber \\
+		& \qquad + (1 - \Delta w_{+}) w_{\min} \Delta w_{-} + w_{\max} \Delta w_{+}, \nonumber \\
+	w_{i,j}[2] &= (1 - \Delta w_{-}) w^{*}_{i,j}[2] + w_{\min} \Delta w_{-}, \nonumber \\
+		&= (1 - \Delta w_{-}) [ (1 - \Delta w_{+})^{2} (1 - \Delta w_{-}) w_{i,j}[0] + (1 - \Delta w_{+})(1 - \Delta w_{-}) w_{\max} \Delta w_{+} \nonumber \\
+		& \qquad + (1 - \Delta w_{+}) w_{\min} \Delta w_{-} + w_{\max} \Delta w_{+}] + w_{\min} \Delta w_{-}, \nonumber \\
+		&= (1 - \Delta w_{+})^{2} (1 - \Delta w_{-})^{2} w_{i,j}[0] + (1 - \Delta w_{+})(1 - \Delta w_{-})^{2} w_{\max} \Delta w_{+} \nonumber \\
+		& \qquad + (1 - \Delta w_{+}) (1 - \Delta w_{-}) w_{\min} \Delta w_{-} + (1 - \Delta w_{-}) w_{\max} \Delta w_{+} + w_{\min} \Delta w_{-}, \nonumber \\
+	\vdots \nonumber \\
+	w_{i,j}[M] &= (1 - \Delta w_{+})^{M} (1 - \Delta w_{-})^{M} w_{i,j}[0] \nonumber \\
+		& \qquad + (1 - \Delta w_{+})^{M-1} (1 - \Delta w_{-})^{M} w_{\max} \Delta w_{+} \nonumber \\
+		& \qquad + (1 - \Delta w_{+})^{M-1} (1 - \Delta w_{-})^{M-1} w_{\min} \Delta w_{-} \nonumber \\
+		& \qquad + (1 - \Delta w_{+})^{M-2} (1 - \Delta w_{-})^{M-1} w_{\max} \Delta w_{+} \nonumber \\
+		& \qquad + \dots \nonumber \\
+		& \qquad + (1 - \Delta w_{-}) w_{\max} \Delta w_{+} + w_{\min} \Delta w_{-}.
+		\label{eq:mSTDP_weight_m_triplet}
+\end{align}
+Excluding the first term, $(1 - \Delta w_{+})^{M} (1 - \Delta w_{-})^{M} w_{i,j}[0]$, the terms for $w_{i,j}[M]$ can be grouped in pairs to produce a geometric series with a base, $b = (1 - \Delta w_{-}) w_{\max} \Delta w_{+} + w_{\min} \Delta w_{-}$, and a ratio, $r = (1 - \Delta w_{+}) (1 - \Delta w_{-})$,
+\begin{align*}
+	S_{\text{ST},M-1} &= (1 - \Delta w_{+})^{M-1} (1 - \Delta w_{-})^{M} w_{\max} \Delta w_{+} \nonumber \\
+		& \qquad + (1 - \Delta w_{+})^{M-1} (1 - \Delta w_{-})^{M-1} w_{\min} \Delta w_{-} \nonumber \\
+		& \qquad + (1 - \Delta w_{+})^{M-2} (1 - \Delta w_{-})^{M-1} w_{\max} \Delta w_{+} \nonumber \\
+		& \qquad + \dots \nonumber \\
+		& \qquad + (1 - \Delta w_{-}) w_{\max} \Delta w_{+} + w_{\min} \Delta w_{-}, \nonumber \\
+	S_{\text{ST},M-1} &= [(1 - \Delta w_{+}) (1 - \Delta w_{-})]^{M-1}[(1 - \Delta w_{-}) w_{\max} \Delta w_{+} + w_{\min} \Delta w_{-}] \nonumber \\
+		& \qquad + [(1 - \Delta w_{+}) (1 - \Delta w_{-})]^{M-2}[(1 - \Delta w_{-}) w_{\max} \Delta w_{+} + w_{\min} \Delta w_{-}] \nonumber \\
+		& \qquad + \dots \nonumber \\
+		& \qquad + [(1 - \Delta w_{-}) w_{\max} \Delta w_{+} + w_{\min} \Delta w_{-}], \nonumber \\
+		&= r^{M-1}b + r^{M-2}b + \dots + rb + b.
+\end{align*}
+The sum of the geometric series to $M-1$ terms can be simplified through multiplication with a factor $[1 - r]$ and then cancelling terms,
+\begin{align}    
+  [1- r] \cdot S_{\text{ST},M-1} &= r^{M-1} b + r^{M-2} b + \dots + rb + b \nonumber \\
+		& \qquad - r^{M} b - r^{M-1} b - \dots - r^{2} b - rb, \nonumber \\
+	&= b - r^{M} b, \nonumber \\ %\therefor;e
+	S_{\text{ST},M-1} &= \frac{b - r^{M}b}{1- r}. 
+ \label{eq:mSTDP_sum_triplet}
+\end{align}  
+Substituting the sum of the geometric series (Equation~\ref{eq:mSTDP_sum_triplet}) into the equation for the weight after $M$ iterations of the spike triplet (Equation~\ref{eq:mSTDP_weight_m_triplet}) gives a direct solution,
+\begin{align}
+  w_{i,j}[M] &= (1 - \Delta w_{+})^{M} (1 - \Delta w_{-})^{M} w_{i,j}[0] + S_{\text{ST},M-1}, \nonumber \\
+  w_{i,j}[M] &= r^{M} w_{i,j}[0] + \frac{b - r^{M} b}{1- r}, \nonumber \\
+  w_{i,j}[M] &=  \frac{b}{1- r} +  \Big( w_{i,j}[0] - \frac{b}{1- r} \Big) r^{M}.
+\end{align}
+This equation has an asymptote value,
+\begin{align}
+  A_{\text{ST}} &= \frac{b}{1-r}, \nonumber \\
+  	&=\frac{w_{\text{max}}\Delta w_{+}(1-\Delta w_{-})+ w_{\text{min}}\Delta w_{-}}{1 - (1 - \Delta w_{+})(1 - \Delta w_{-})}. 
+\end{align}
+Substituting this asymptote and the value of the ratio, $r$, back into the equation, a direct calculation for the synapse weight from $M$ discrete updates is found.
+This equation can be used as the weight value at the neuron construction time,
+\begin{equation}
+  \hat{w}_{i,j}(t_{c}) = w_{i,j}[M] = A_{\text{ST}} + (w_{i,j}[0] - A_{\text{ST}})(1 - \Delta w_{+})^{M} (1 - \Delta w_{-})^{M},
+\end{equation}
+
+This concludes the derivation of the synapse weight calculation based on $M$ iterations of a spike triplet with multiplicative STDP updates.
+
+
+\section{Multiplicative STDP Continuous Approximation}
+
+Methods for calculating new synapse weights using a continuous approximation of multiplicative STDP have been presented in this thesis.
+The iterative updates of synapse weights from multiplicative STDP can be represented as a continuous function on the number of iterations $m$ of a spike pair or spike triplet.
+The derivations of these synapse weight calculations for construction are presented in this section.
+
+
+\subsection{Continuous Approximation for Spike Pairs}
+\label{appendix:sed:sec:approximate_pair}
+
+An incremental change in the synapse weight from a multiplicative STDP update can be approximated as linear increase over the change $\Delta m$ in the number of iterations $m$,
+\begin{subequations}
+\begin{equation}
+	\hat{w}_{i,j}(m) = \hat{w}_{i,j}(m-\Delta m) + [w_{\max} - \hat{w}_{i,j}(m-\Delta m)] \Delta w_{+} \Delta m,
+\end{equation}
+\begin{equation}
+	\hat{w}_{i,j}(m) = \hat{w}_{i,j}(m-\Delta m) + [w_{\min} - \hat{w}_{i,j}(m-\Delta m)] \Delta w_{-} \Delta m,
+\end{equation}
+\end{subequations}
+for the positive STDP curve value, $\Delta w_{+}$, for a pre-post spike pair, and for the negative STDP curve value, $\Delta w_{-}$, for a post-pre spike pair, respectively.
+The linear approximation of the change in synapse weight can be represented,
+\begin{subequations}
+\begin{equation}
+	\Delta \hat{w}_{i,j}(m) = \hat{w}_{i,j}(m) - \hat{w}_{i,j}(m-\Delta m) = [w_{\max} - \hat{w}_{i,j}(m-\Delta m)] \Delta w_{+} \Delta m,
+\end{equation}
+\begin{equation}
+	\Delta \hat{w}_{i,j}(m) = \hat{w}_{i,j}(m) - \hat{w}_{i,j}(m-\Delta m) = [w_{\min} - \hat{w}_{i,j}(m-\Delta m)] \Delta w_{-} \Delta m.
+\end{equation}
+\end{subequations}
+Taking the limit of $\Delta m \rightarrow 0$ gives a continuous function for the rate of change of the synapse weight.
+Taking the case of the positive synapse weight update,
+\begin{subequations}
+\begin{align} %equation}
+	\dot{\hat{w}}_{i,j}(m) &= \lim_{\Delta m \rightarrow 0} \frac{\Delta \hat{w}_{i,j}(m)}{\Delta m}, \nonumber \\
+	 	&= \lim_{\Delta m \rightarrow 0} \frac{[w_{\max} - \hat{w}_{i,j}(m - \Delta m)] \Delta w_{+}\Delta m}{\Delta m}, \nonumber \\
+	 	&= - \Delta w_{+} \hat{w}_{i,j}(m) +  w_{\max} \Delta w_{+}.
+\end{align} %equation}
+The rate of change for negative updates can be similarly found,
+\begin{equation}
+	\dot{\hat{w}}_{i,j}(m) = - \Delta w_{-} \hat{w}_{i,j}(m) + w_{\min} \Delta w_{-}.
+\end{equation}
+\end{subequations}
+%\end{subequations}
+
+Choosing an integrating factor $\mu(m) = \exp(\Delta w_{+} m)$, $\dot{\mu}(m) = \mu(m) \Delta w_{+}$, allows a solution to the differential equation to be found,
+\begin{align}
+	\mu(m) \dot{\hat{w}}_{i,j}(m) + \mu(m) \Delta w_{+} \hat{w}_{i,j}(m) &= \mu(m) w_{\max} \Delta w_{+}, \nonumber \\
+	\mu(m) \dot{\hat{w}}_{i,j}(m) + \dot{\mu}(m) \hat{w}_{i,j}(m) &= \mu(m) w_{\max} \Delta w_{+}, \nonumber \\
+	\frac{d}{dm}(\mu(m) \hat{w}_{i,j}(m)) &= \mu(m) w_{\max} \Delta w_{+}. \nonumber
+\end{align}
+Integrating both sides with respect to $m$,
+\begin{align}
+	\mu(m) \hat{w}_{i,j}(m) &= \mu(m) w_{\max} + C, \nonumber \\
+	\hat{w}_{i,j}(m) &= w_{\max} + C / \mu(m), \nonumber \\
+	\hat{w}_{i,j}(m) &= w_{\max} + C \cdot \exp (-\Delta w_{+} m). \nonumber
+\end{align}
+Given an initial value $\hat{w}_{i,j}(0) = w_{i,j}[0]$, $C = w_{i,j}[0] - w_{\max}$.
+The same process gives the solution for the case of a depressing spike pair.
+The resulting continuous approximation can be used to calculate the synapse weights of a new neuron constructed at time $t_{c}$ for $M$ iterations of the spike pair, matching the equations presented in Section~\ref{ch:sease:sec:continuous_approximation_of_mstdp},
+\begin{equation}
+	\hat{w}_{i,j}(t_{c}) = \begin{cases} w_{\text{max}} + (w_{i,j}[0] - w_{\text{max}}) \cdot \exp(-M \cdot \Delta w_{+}) & \text{if~} \Delta t^{(f,g)}_{i,j} < 0, \\
+    w_{\text{min}} + (w_{i,j}[0] - w_{\text{min}}) \cdot \exp(-M \cdot \Delta w_{-}) & \text{if~} \Delta t^{(f,g)}_{i,j} \geq 0. \end{cases} 	
+\end{equation}
+Note that when applied to synapse weight calculations for neuron construction, the continuous variable $m$ only takes positive integer values representing the full number of STDP iterations, $M$, assumed to have occurred prior and up to construction.
+
+
+\subsection{Continuous Approximation for Spike Triplets}
+\label{appendix:sed:sec:approximate_triplet}
+
+A function for calculating synapse weights using a continuous approximation of the number of iterations of a spike triplet iterations has been developed in this thesis.
+The order of spikes in the triplet is not considered; therefore, the synapse weight function for a spike triplet is taken as a linear combination of the STDP update equations for depression and potentiation,
+\begin{equation}
+	\dot{\hat{w}}_{i,j}(m) = - (\Delta w_{+} + \Delta w_{-}) \hat{w}_{i,j}(m) + w_{\max} \Delta w_{+} + w_{\min} \Delta w_{-}.
+\end{equation}
+Now the integrating factor chosen is
+\begin{align}
+	\mu(m) &= \exp( [\Delta w_{+} + \Delta w_{-}] m ), \\ 
+	\dot{\mu}(m) &= \mu(m) (\Delta w_{+} + \Delta w_{-}), 
+\end{align}
+and the equation for the synapse weight is found,
+\begin{align}
+	\mu(m) \dot{\hat{w}}_{i,j}(m) + \mu(m) (\Delta w_{+} + \Delta w_{-})\hat{w}_{i,j}(m) &= \mu(m) (w_{\max} \Delta w_{+} + w_{\min} \Delta w_{-}), \nonumber \\
+	\mu(m) \dot{\hat{w}}_{i,j}(m) + \dot{\mu}(m) \hat{w}_{i,j}(m) &= \mu(m)( w_{\max} \Delta w_{+} + w_{\min} \Delta w_{-}), \nonumber \\
+	\frac{d}{dm}(\mu(m) \hat{w}_{i,j}(m)) &= \mu(m) (w_{\max} \Delta w_{+} + w_{\min} \Delta w_{-}). \nonumber
+\end{align}
+Integrating both sides with respect to $m$,
+\begin{align}
+	\mu(m) \hat{w}_{i,j}(m) &= \mu(m) \frac{w_{\max} \Delta w_{+}+w_{\min} \Delta w_{-}}{\Delta w_{+} + \Delta w_{-}}  + C, \nonumber \\
+	\hat{w}_{i,j}(m) &= \frac{w_{\max} \Delta w_{+} + w_{\min} \Delta w_{-}}{\Delta w_{+} + \Delta w_{-}} + C / \mu(m), \nonumber \\
+	\hat{w}_{i,j}(m) &= \frac{w_{\max} \Delta w_{+} + w_{\min} \Delta w_{-}}{\Delta w_{+}+ \Delta w_{-}} + C \cdot \exp (-[\Delta w_{+} + \Delta w_{-}] m). \nonumber
+\end{align}
+An asymptote value for the synapse weight approximation can be defined,
+\begin{equation}
+	A_{\text{STa}} = \frac{w_{\max} \Delta w_{+} + w_{\min} \Delta w_{-}}{\Delta w_{+} + \Delta w_{-}}.
+\end{equation}
+Given an initial value $\hat{w}_{i,j}(0) = w_{i,j}[0]$, $C = w_{i,j}[0] -  A_{\text{STa}}$.
+Substituting these values into the synapse weight function, $\hat{w}_{i,j}(m)$, the calculation of synapse weights at the time of neuron construction, $t_{c}$, presented in Section~\ref{ch:sease:sec:continuous_approximation_of_mstdp} is found,
+\begin{equation}
+	\hat{w}_{i,j}(t_{c}) = A_{\text{STa}} + (w_{i,j}[0] - A_{\text{STa}}) \cdot \exp(-M\cdot [\Delta w_{+} + \Delta w_{-}]).
+\end{equation}
+This concludes the derivations of synapse weight calculations for neuron construction.
+
+% ---------------------------------------------------------------------------
+%: ----------------------- end of thesis sub-document ------------------------
+% ---------------------------------------------------------------------------

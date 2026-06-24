@@ -1,0 +1,974 @@
+% this file is called up by thesis.tex
+% content in this file will be fed into the main document
+
+%: ----------------------- name of chapter  -------------------------
+\chapter{\chaptertitle{2}} % top level followed by section, subsection
+\label{ch:review_and_analysis_of_literature}
+
+\newtheorem{definition}{Definition}
+
+%: ----------------------- paths to graphics ------------------------
+
+% change according to folder and file names
+\graphicspath{{02_review_and_analysis/figures/}}
+%\graphicspath{4/figures/}
+%\ifpdf
+%    \graphicspath{{X/figures/PNG/}{X/figures/PDF/}{X/figures/}}
+%\else
+%    \graphicspath{{X/figures/EPS/}{X/figures/}}
+%\fi
+
+%: ----------------------- contents from here ------------------------
+
+This chapter proposes definitions for the essential components and algorithm steps of constructive neural networks and applies these definitions in the review of constructive spiking neural networks.
+Spike-timing-dependent construction is proposed as a classification of constructive algorithms that have processes dependent on neuron spike times.
+Constructive spiking neural networks that perform spike-timing-dependent construction are found in literature and are decomposed into the defined components and processes for detailed comparison.
+This chapter concludes with a summary of the frontier of research in constructive neural networks and the specific gaps and limitations in current constructive spiking neural networks treated in this thesis.
+
+
+\section{Constructive Neural Network Theory}
+\label{ch:raaol:sec:constructive_neural_network_theory}
+
+This section proposes definitions of constructive neural network components and constructive algorithm steps and processes.
+Many algorithms result in the change of the network structure; however, past literature often emphasises the differences in constructive neural networks, presenting a diverse range of networks and algorithms with similarly diverse terminology.
+No past literature has been found that provides general definitions of the essential components, algorithm steps and processes required for a constructive neural network.
+The comparison, development and analysis of constructive neural networks performed in this thesis is based on the definitions of components and processes proposed here.
+
+
+\subsection{Definitions of Components and Processes}
+
+The phrase `artificial neural network' is common in machine learning contexts but is less commonly applied to neural network simulations in neuroscience.
+Here, this term will be used more broadly to include computer-simulations of biological neural networks in neuroscience.
+\begin{definition}
+	An artificial neural network (ANN) is a set of non-biological neurons that receive input signals and produce output signals.
+\end{definition}
+Non-biological neurons can include those created in a range of media, but this thesis focuses on ANNs implemented and calculated using general purpose computers.
+
+ANNs with algorithms that add neurons and connections have been found in literature under a variety of names, including constructive neural network \citep{Nicoletti2009}, evolving connectionist system \citep{Watts2009, Schliebs2013}, and growing neural network \citep{Fritzke1995, Huang2005}.
+Structural plasticity \citep{Roy2017} and adaptive structure \citep{Wang2017} are recent examples of algorithms that add synapses or neurons but do not use common terminology.
+The use of non-biological terms and phrases when the creation of neurons or synapses does not model a biological process has the advantage of avoiding confusion with the biological meanings of terms, such as growing or evolving.
+The literature more consistently refers to algorithms that remove neurons and connections as pruning algorithms \citep{Reed1993, Han2015}.
+
+Variations in terminology for research with similar methods and objectives reduces the visibility of that research and complicates the comparison of developments and findings. 
+The adoption of standard terminology may improve the organisation and progress of research.
+In this thesis, the primary phrases used are `constructive algorithm' and `constructive neural network'.
+A broad definition of the phrase constructive algorithm is proposed here: 
+\begin{definition}
+	A constructive algorithm is any algorithm that can result in the creation of new synapses or neurons in an artificial neural network.
+\end{definition}
+This definition of `constructive algorithm' can be used inclusively to cover algorithms that can remove synapses or neurons as long as they also have processes for creating synapses or neurons, for example, the evolving spiking neural network algorithm \citep{Wysoski2010}.
+Algorithms that only remove neurons or synapses \citep{Reed1993} will continue to be referred to as pruning algorithms.
+This thesis focuses on neuron construction; however, discussions of pruning and merging are also included.
+
+A constructive algorithm, like other algorithms, defines a sequence of steps or processes.
+The definition of a constructive neural network proposed here is based on the parallel or sequential operation of the constructive algorithm and the ANN:
+\begin{definition}
+	A constructive neural network is an ANN that has processes of a constructive algorithm performed during or between periods of the ANN operation or training.
+\end{definition}
+Constructive neural networks have periodic or ongoing constructive algorithm operation; therefore, the ANN structure may undergo multiple, incremental modifications.
+An algorithm that creates a complete neural network in one shot may be described as a constructive algorithm, for example, an Extreme Learning Machine \citep{Huang2011}; however, unless the constructive algorithm continues to operate the ANN would not fit under this definition of a constructive neural network.
+The proposed definition does allow the ANN to be adapted through training or operation in addition to the modifications resulting from the constructive algorithm.
+
+\begin{figure}
+\centering
+\includegraphics{constructive_neural_network_basic.pdf}
+\caption{A diagram depicting the creation of a neuron (circle) and the creation of synapses (lines). Many neuron models require input or synapses to function; therefore, the creation of a neuron typically includes synapses. Synapses may be added as an independent operation. Pruning is the reverse operation: removing synapses or neurons. }
+\label{fig:constructive_neural_network_basic}
+\end{figure}
+
+Incremental modifications of the ANN structure can take the form of the creation, pruning or merging of synapses or neurons (Figures~\ref{fig:constructive_neural_network_basic} and \ref{fig:constructive_neural_network_merge}).
+Each of these incremental modifications of the network structure requires one or more sets of processes:
+\begin{itemize}
+	\item creating synapses or neurons requires selecting the neurons to connect with new synapses and requires parameter values for new synapses and neurons to be provided;
+	\item pruning requires selecting the synapses or neurons that will be removed;
+	\item merging requires selecting sets of synapses or neurons that will be combined and requires the final parameters values to be provided.
+\end{itemize}
+The requirements of these structure modifications can be grouped into sets of fundamental algorithm processes:
+\begin{itemize}
+	\item determining when or if the ANN structure will be modified,
+	\item selecting the affected network components, and
+	\item selecting or calculating parameter values (creation and merging).
+\end{itemize}
+These sets of processes may be composed of a number of algorithm steps.
+There is no strict requirement for the order in which the processes or their steps are performed.
+Examples from literature include: Dynamic Node Creation \citep{Ash1989}, which first determines when construction should be performed by detecting plateaus in training performance, and then selects new synapse weights; and evolving spiking neural networks \citep{Wysoski2010}, which first calculate parameter values for a new neuron, and then determine whether that new neuron should be added to the network.
+
+\begin{figure}
+\centering
+\includegraphics{constructive_neural_network_merge.pdf}
+\caption{A diagram depicting the merging of two neurons (circles) into a single neuron. The resulting neuron and synapses have parameter values calculated as a combination of the past values. }
+\label{fig:constructive_neural_network_merge}
+\end{figure}
+
+The constructive algorithm processes may be independent of the present state or operation of the constructive neural network; however, the high-level aim of implementing a constructive algorithm is to improve the capabilities and performance of the ANN.
+Performance calculations and criteria are important in the evaluation of ANNs in machine learning and neuroscience.
+In the context of constructive algorithms, the phrase `performance evaluation process' can be broadly defined:
+\begin{definition}
+	A performance evaluation process is any set of algorithm steps that produce an assessment of the state or operation of the constructive neural network.
+\end{definition}
+The constructive neural network includes the ANN and the constructive algorithm; therefore, this definition of a performance evaluation process includes assessments of the ANN structure, parameters, operation and training, and assessments of the results of other constructive algorithm processes.
+Performance evaluation processes found in literature include conditions on training error \citep{Ash1989, Fahlman1990}, vector distances of parameters \citep{Platt1991, Huang2005}, and network component significance \citep{Reed1993}.
+
+The assessments provided by performance evaluation processes can used in each of the fundamental constructive algorithm processes: determining when the ANN structure should be modified, what components should be affected, and what parameter values should be selected.
+Given that creation, pruning and merging are binary events (the structure change occurs or does not occur), performance evaluation processes typically culminate with a decision to perform construction using a threshold on performance values.
+A distinction can be made between performance values of the entire ANN, referred to here as a global performance, and performance values of individual components within the ANN, referred to here as local performance.
+
+Global performance values and conditions do not directly indicate if specific components are deficient; therefore, the selection of locations for new components typically follows a predefined process (this process may be stochastic).
+This is the case in Dynamic Node Creation \citep{Ash1989} and Cascade-Correlation \citep{Fahlman1990}, which have training error taken as the global performance, and then use a performance threshold and predefined process for determining the location to add neurons and connections.
+Local performance values and conditions do indicate which components have high or low performance; therefore, components with low performance may be removed or new components added with connections and parameters to improve performance.
+Performance of individual neurons is calculated in the Growing Neural Gas \citep{Fritzke1995} and evolving spiking neural network \citep{Wysoski2010}; both algorithms add or remove neurons on the basis of individual performance calculations.
+
+Parameter values can be predefined or selected using processes independent of the constructive neural network state or operation; however, synapse and neuron construction may achieve a greater immediate impact on performance with parameter values calculated based on the state or operation of the constructive neural network.
+The final definition in this section covers the processes for selecting new parameter values:
+\begin{definition}
+	A parameter calculation process is any set of algorithm steps that provides parameter values for new network components in the constructive neural network.
+\end{definition}
+Given that new synapses and neurons are created to improve the ANN performance, parameter calculation processes can benefit from incorporating available information, including performance values, input data, and existing parameter values.
+A standard result of construction is the creation of new synapses (including those to or from new neurons) and the standard synapse parameter is its weight.
+An ANN may also use component models with other functional parameters that can be calculated, such as a neuron activation threshold \citep{Wysoski2010}. 
+
+This concludes the definitions of the fundamental processes and standard components of constructive algorithms.
+In summary, a constructive algorithm can be decomposed into processes: determining when to modify the network, selecting the network components to affect, and selecting parameter values to assign new network components.
+Performance evaluation processes can be used to provide assessments to indicate when and where to modify the network structure.
+Parameter calculation processes can provide parameter values for new network components.
+A constructive algorithm can be decomposed into steps and grouped into these processes for the comparison, design and analysis of constructive neural networks. 
+
+The constructive algorithm defines the sequence of steps and processes and must be integrated with the operation and training of the ANN to produce a constructive neural network.
+General sequences of constructive algorithm processes and approaches to ANN integration are discussed next.
+
+
+\subsection{Algorithm Sequence and ANN Integration}
+
+A constructive neural network has been defined as an ANN that has constructive algorithm processes performed during or between periods of the ANN operation or training.
+An essential aspect of the constructive neural network is the sequence of the constructive algorithm steps and their integration with the ANN operation or training.
+Pseudocode representations of the sequence of constructive algorithm processes and the steps of ANN operation or training provide a compact high-level summary of the constructive neural network.
+Examples of pseudocode summaries of constructive neural networks are provided in Section~\ref{ch:raaol:sec:algorithms_and_ann_integration}.
+
+The algorithm sequence may be discussed in terms of the fundamental and standard processes of constructive algorithms identified and defined in the previous section.
+The fundamental processes of a constructive algorithm identified were: 1) determine when or if the ANN structure will be modified, 2) select the network components to be affected, and 3) select or calculate parameter values for new components.
+Two basic options for the sequence of these algorithm processes are:
+\begin{itemize}
+	\item Determine if the ANN structure will be modified (1), select the network components to affect (2), and then calculate the parameter values (3).
+	\item Select the network components to affect (2), calculate the parameter values (3), and then determine if the ANN structure will be modified (1).
+\end{itemize}
+In the first case, a performance evaluation process is performed first to determine if conditions for construction are met.
+If the conditions are met, then the network components to affect are selected and new parameter values are calculated.
+In the second case, the constructive algorithm starts with selecting components and calculating new parameter values.
+Conditions are then tested (and may evaluate new components and calculated parameter values) to determine if construction will be performed.
+
+The evolving spiking neural network \citep{Wysoski2010} is an example of the second case: parameter values for a potential neuron are calculated for an input, then the parameters of the new neuron are assessed.
+If the new neuron has sufficiently unique parameter values it is added to the network, otherwise it is merged with the most similar existing neuron.
+Complex constructive algorithms may have multiple processes for performance evaluation or parameter calculation that can result in a variety of modifications to the ANN structure and algorithm sequences.
+
+
+Processes for performance evaluation and parameter calculation can have varying degrees of integration with the ANN operation or training.
+The integration of the constructive algorithm with the ANN can be described in terms of events in operation or training that control or initiate constructive algorithm processes:
+\begin{itemize}
+	\item A convergence in ANN operation or training error \citep{Ash1989, Fahlman1990}.
+	\item A number of input samples have been processed \citep{Fritzke1995}.
+	\item A step in neuron model update or error value calculation \citep{Platt1991, Wysoski2010}.
+\end{itemize}
+Note that the constructive algorithm processes may be performed at intervals in the ANN operation or training but maintain variables between updates at these intervals.
+Spiking neuron models provide additional variables and discrete events that may be used as inputs and to control or initiate constructive algorithm processes.
+Simulations of spiking neurons may be time driven, with neuron variables updated at time steps, or event driven, with neuron variables updated at spike times or other network events \citep{Brette2007}.
+The development of constructive algorithm processes that depend on the timing of neuron spikes leads to the proposal of spike-timing-dependent construction as a class of constructive algorithms.
+
+
+\subsection{Spike-Timing-Dependent Construction}
+\label{ch:raaol:sec:spike_timing_dependent_construction}
+
+Any algorithm or model that takes the timing of neuron spikes as a parameter may be said to be spike timing dependent. 
+\begin{definition}
+	A constructive algorithm performs spike-timing-dependent construction (STDC) if the algorithm takes spike times as input variables or to control the algorithm flow.
+\end{definition}
+Given constructive algorithm processes that are spike timing dependent, spike times and related variables may need to be stored for multiple network update steps or extended periods of the simulated time to perform the constructive processes.
+
+The constructive algorithms found in literature that perform STDC have been provided distinct periods of neural network activity for each training input or observation, on which processes for performance evaluation and parameter calculation are performed \citep{Wysoski2010, Roy2017}.
+Performing constructive algorithm processes on each simulation update step can be readily applied to indefinite neural network simulations but may introduce additional computational expense.
+A core focus of this thesis is the development of algorithms processes for STDC; therefore, the next section of this thesis provides a detailed review of the literature.
+
+Note that a spiking neural network is a necessary but insufficient condition for spike-timing-dependent construction.
+For example, the Dynamic Node Creation algorithm \citep{Ash1989} could be applied to the construction of a spiking neural network.
+No aspect of this constructive algorithm would depend directly on the spike times of neurons:
+\begin{itemize}
+	\item Neuron construction occurs in response to error convergence during ANN training.
+	\item Neuron construction occurs in a predefined network location (neurons are added to the single hidden layer).
+	\item Parameters of new network components are initialised stochastically.
+\end{itemize}
+This constructive algorithm has all required processes for spiking neural network construction without a direct dependence on neuron spike times.
+
+Spiking neural networks can also have spike rate variables or other rate-based features \citep{Dayan2001} that can be taken as input variables or used to control the constructive algorithm flow.
+This would be insufficient to qualify as STDC under a strict application of the definition presented.
+
+The compound adjective `spike-timing-dependent' is commonly associated with the biological observations and family of plasticity models referred to as spike-timing-dependent plasticity \citep{Caporale2008, Morrison2008}.
+In these models of plasticity the change in synaptic efficacy or connection weight is dependent on the timing of presynaptic and postsynaptic neuron spikes.
+A detailed description of two common mathematical models of STDP and their implementation in a simulation is provided in Section~\ref{ch:sease:sec:spike_timing_dependent_plasticity}.
+
+A constructive spiking neural network may include a model STDP to adapt synapse weights. 
+The implementation of STDP alone would be insufficient for a constructive algorithm to qualify as STDC under a strict application of the definition presented.
+To qualify as STDC, the constructive algorithm must also use spike times as input variables or to control the algorithm flow.
+Nevertheless, given that spiking neural networks and STDP are common models in simulations in computational neuroscience, compatibility with these models is important for the application of constructive algorithms in this field.
+
+The fundamental components and processes of constructive neural networks that have been identified and defined will now be used to give detailed descriptions and perform critical comparisons of existing constructive neural networks.
+
+
+\section{STDC in Literature}
+\label{ch:raaol:sec:stdc_in_literature}
+
+This thesis has proposed spike-timing-dependent construction as a class of constructive algorithms that may have particular relevance to computer-simulations of biological neural networks.
+Constructive algorithm processes for performance evaluation and parameter calculation that incorporate spike timing have been largely unexplored.
+Nevertheless, a number of constructive spiking neural networks that can be classified as performing STDC have been identified in the machine learning literature:
+\begin{enumerate}
+%	\item COmpetitively Growing NEural network using Temporal coding or COGNET \citep{Atsumi2005} 
+	\item Refractoriness-based construction \citep{Takita2005} 
+	\item Evolving spiking neural network or eSNN \citep{Wysoski2010, Schliebs2013} and constructive spiking neural networks based on or strongly influenced by the eSNN:
+	\begin{enumerate}
+		\item Dynamic evolving spiking neural network or deSNN \citep{Kasabov2013} 
+		\item Basis coupled evolving spiking neural network or BCESNN \citep{Shirin2013} %Shirin = Dora
+		\item Growing-pruning spiking neural network or GPSNN \citep{Dora2015a}
+		\item Sequential learning spiking neural classifier or SLSNC \citep{Dora2015b} 
+		\item Self-regulating evolving spiking neural classifier or SRESN classifier \citep{Dora2016}
+		\item Radial-time basis function evolving spiking neural network \citep{Wang2014}
+		\item Evolving Spiking Neural Classifier or ESNC \citep{Wang2015a} 
+		\item SpikeComp \citep{Wang2015b} 
+		\item SpikeTemp \citep{Wang2017} 
+	\end{enumerate}
+	\item Offline synaptic structural plasticity algorithm \citep{Roy2016a}
+	\item Online synaptic structural plasticity algorithm \citep{Roy2016b, Roy2017}
+\end{enumerate}
+The review of these constructive spiking neural networks starts with overviews of the spiking neural network models, the sequence of constructive algorithm processes and the events that trigger them.
+Pseudocode descriptions and diagrams of the constructive spiking neural networks provide a high-level overview and context for a detailed review of the constructive algorithm processes.
+
+Following the high-level description, the review of the constructive algorithms is broken into sections for the two standard types of constructive algorithm processes: performance evaluation and parameter calculation.
+Applications of the constructive spiking neural networks have been largely restricted to machine learning; however, the constructive spiking neural networks have not been applied to comparable tasks.
+As a result, direct comparisons of performance on the same tasks have not been performed.
+Nonetheless, the applications of the constructive spiking neural networks are summarised and discussed.
+
+
+\subsection{Algorithms and ANN Integration}
+\label{ch:raaol:sec:algorithms_and_ann_integration}
+
+Constructive algorithms that perform STDC found in literature are integrated with spiking neural networks.
+This integration of constructive algorithms includes the use of events in neural network operation or training to control the algorithm flow. 
+Diagrams of the spiking neural network architectures and high-level summaries of the  algorithm pseudocode are presented, then the constructive algorithm flow and network architectures are critically discussed.
+
+The refractoriness-based constructive algorithm \citep{Takita2005} is closely integrated with the operation of the spiking neural network.
+The constructive algorithm introduces a leaky integrate-and-fire spiking neuron model with a refractoriness variable that inhibits neuron activation.
+The refractoriness variable decays at a given rate in each time step and can be directly substituted for the neuron spike time.
+Algorithm processes are triggered by neuron spikes and depend on individual neuron spike times; therefore, this constructive algorithm performs spike-timing-dependent construction.
+
+The constructive spiking neural network for refractoriness-based construction (Figure~\ref{fig:constructive_neural_network_rbc}) is designed to perform reinforcement learning: the first hidden layer ($H_{1}$) detects environment states from input neuron activation, the second hidden layer ($H_{2}$) detects transitions in the environment state, and the activation of output layer neurons corresponds to selecting actions.
+The neural network receives reward feedback based on task performance that is used to update connections and in the calculation of performance for neuron construction.
+
+\begin{figure}
+\centering
+\includegraphics{constructive_neural_network_rbc.pdf}
+\caption{A simplified diagram of the process of refractoriness-based construction \citep{Takita2005}. A multilayer perceptron with two hidden layers is created through a `simple' construction process and a `complex' construction process. Simple construction creates neurons in $H_{1}$ and $H_{2}$ to recognise current input states and select actions. Complex construction creates neurons in $H_{2}$ to correct poor performance by detecting sequences of state transitions (sequences of spikes in $H_{1}$).}
+\label{fig:constructive_neural_network_rbc}
+\end{figure}
+
+The refractoriness-based constructive algorithm has two sets of constructive algorithm processes: 
+\begin{enumerate}
+	\item The `simple' process creates neurons to detect the current states from the combination of active input neurons;
+	\item The `complex' process creates neurons to correct poor reward feedback performance from the inadequate detection of state transitions.
+\end{enumerate}
+An example of the general network architecture is given in Figure~\ref{fig:constructive_neural_network_rbc} and pseudocode for the simple construction and complex construction are provided in Algorithms~\ref{alg:refractoriness_based_construction_simple} and \ref{alg:refractoriness_based_construction_complex}, respectively.
+
+
+\begin{algorithm}
+\caption{Refractoriness-based construction: simple}
+\label{alg:refractoriness_based_construction_simple}
+\begin{algorithmic}[1]
+\For{\textbf{each} time step, $t \gets 1,2,3,\ldots,T$}
+	\State{$I_{\text{new}} \gets$ the set of input neurons with refractoriness above $\theta_{R}$}
+	\If{no neuron in $H_{1}$ has connections from input neurons equal to $I_{\text{new}}$}
+		\State{create a neuron in $H_{1}$ with input connections from $I_{\text{new}}$}
+		\State{create a neuron in $H_{2}$ with a connection from the new neuron in $H_{1}$}
+		\State{create connections from the new neuron in $H_{2}$ to the output neurons}
+	\EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Refractoriness-based construction: complex}
+\label{alg:refractoriness_based_construction_complex}
+\begin{algorithmic}[1]
+\State{\textbf{initialise} $k_{\text{min}} \gets \varnothing$}
+\For{\textbf{each} time step, $t \gets 1,2,3,\ldots,T$}
+	\If{$t \mod 10000 = 0$}
+		\State{$k_{\text{min}} \gets$ neuron in $H_{2}$ with the minimum performance}
+	\EndIf
+	\If{$k_{\min}$ spikes}
+		\State{$J_{\text{new}} \gets$ the set of $H_{1}$ neurons connected to $k_{\text{min}}$}
+		\State{$J_{\text{new}} \gets J_{\text{new}}\; \cup$ $H_{1}$ neuron with highest refractoriness not connected to $k_{\text{min}}$}
+		\If{no neuron exists in $H_{2}$ with input connections equal to the set $J_{\text{new}}$}
+			\State{create a new neuron in $H_{2}$ with the connections $J_{\text{new}}$}
+			\State{calculate synapse weights using neuron refractoriness}
+			\State{$k_{\text{min}} \gets \varnothing$}
+		\EndIf
+	\EndIf
+	\State{update performance of neurons in $H_{2}$}
+\EndFor  
+\end{algorithmic}
+\end{algorithm}
+
+The simple construction process evaluates the performance of the network in each time step.
+The condition that triggers construction in the simple process is the lack of a neuron in $H_{1}$ (hidden layer 1) that has input connections corresponding to the exact set of recently active input neurons.
+The recent activity of neurons is determined by a threshold on the refractoriness of input neurons.
+The locations of construction are predefined: new neurons are created in $H_{1}$ and $H_{2}$.
+Synapse weights to the new neuron in $H_{1}$ are calculated by evenly dividing a constant.
+The connection weights from the new neuron in $H_{1}$ to the new neuron in $H_{2}$ and from the new neuron in $H_{2}$ to the outputs are predefined.
+
+The complex construction process uses reward feedback to update individual neuron performance variables in each time step, attributing reward feedback to neurons in $H_{2}$ that are responsible for selecting actions.
+At predefined intervals in operation the worst performing neuron in $H_{2}$ is marked as a trigger for future construction. 
+A spike of the marked neuron triggers the selection of a set of neurons in $H_{1}$: the $H_{1}$ neurons connected to the marked $H_{2}$ neuron plus the $H_{1}$ neuron with the highest refractoriness not connected to the marked $H_{2}$ neuron.
+Construction proceeds if no existing neuron has input connections exactly from that set of selected neurons. 
+If these conditions are met, synapse weights are calculated and the new neuron is added to $H_{2}$.
+
+%Performance evaluations are performed on each time step of the simulation.
+
+The evolving spiking neural network or eSNN \citep{Wysoski2010} uses the concept of rank order coding to calculate synapse weights and output neuron activation thresholds.
+Presynaptic neuron spikes are ranked in order of their spike time and are given postsynaptic potential factors that decrease geometrically in order (the earliest neuron spike has the largest postsynaptic potential factor).
+In the eSNN this ranking process is also applied to the calculation of synapse weights.
+Connections from the earliest spiking presynaptic neuron are given the highest synapse weight and each subsequent presynaptic neuron that spikes receives a progressively lower synapse weight.
+Given that the ranking of spikes is based on spike timing, this constructive algorithm is considered to perform STDC in this thesis.
+
+\begin{figure}
+\centering
+\includegraphics{constructive_neural_network_esnn.pdf}
+\caption{A diagram of an evolving spiking neural network or eSNN \citep{Wysoski2010}. The input is pre-processed with spiking neuron layers or a Liquid State Machine. The order that interface neurons spike (rank order coding) is used to calculate a weight vector to a new output neuron for the associated class. If any same-class neuron has a weight vector with Euclidean distance to the new weight vector below a threshold, the new weight vector is merged with nearest and no neuron is inserted. Otherwise the new output neuron is constructed.}
+\label{fig:constructive_neural_network_esnn}
+\end{figure}
+
+
+The eSNN is primarily applied to supervised pattern recognition and classification: distinct input samples are paired with desired output classes.
+Neuron construction occurs in a single layer of the spiking neural network (Figure~\ref{fig:constructive_neural_network_esnn}); however, layers or reservoirs of spiking neurons are often used to pre-process spatio-temporal data such as images and audio samples \citep{Wysoski2010, Schliebs2013}.
+The processes of the constructive algorithm are performed for each training sample and begin with a calculation of synapse weights for a new neuron (Algorithm~\ref{alg:evolving_spiking_neural_network}).
+
+There are a number of variations on this base eSNN algorithm and spiking neural network that will be reviewed in detail in following sections.
+All variations have the same underlying algorithm sequence and neural network integration: calculating parameters for the proposed neuron and then accepting or merging the neuron parameters based on their similarity to existing neurons.
+
+\begin{algorithm}
+\caption{Evolving spiking neural network}
+\label{alg:evolving_spiking_neural_network}
+\begin{algorithmic}[1]
+\For{\textbf{each} sample in training data set, $(\mathbf{x},y) \in X$}
+	\State{simulate the spiking neural network for sample input $\mathbf{x}$}
+	\State{rank interface neuron spikes in order of spike time}
+	\State{calculate weight vector (from ranks) and neuron threshold}
+	\State{$d_{\text{min}} \leftarrow$ minimum Euclidean distance to weight vectors of class $y$ neurons}
+	\If{the minimum distance is less than the threshold, $d_{\text{min}} < \theta$}
+		\State{merge the new weight vector with the nearest neuron}
+		\State{merge the new threshold with the nearest neuron}
+	\Else
+		\State{add the new neuron to the output neurons for class $y$}
+	\EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+The offline and online algorithms for structural plasticity \citep{Roy2016a, Roy2017} create and prune synapses on neurons with non-linear dendrites (Figure~\ref{fig:constructive_neural_network_sp_nnld}).
+The neurons with non-linear dendrites or NNLD each have a number of dendrite branches with their own synapses and each dendrite has a non-linear contribution to the neuron activation.
+The structural plasticity algorithm incrementally replaces poor performing synapses to perform learning (Algorithms~\ref{alg:structural_plasticity_nnld_offline} and \ref{alg:structural_plasticity_nnld_online}).
+When a synapse is pruned another is created on the same dendrite to maintain a fixed number overall.
+All synapses have a weight of $1$, but each dendrite is allowed to have multiple synapses from the same input neuron.
+
+\begin{figure}
+\centering
+\includegraphics{constructive_neural_network_sp_nnld.pdf}
+\caption{A simplified diagram of the synaptic structural plasticity algorithm (construction and pruning) for a neuron with non-linear dendrites \citep{Roy2017}. The structural plasticity algorithm evaluates the performance of a random selection of synapses. The worst performing synapse is marked for replacement. Candidate synapses on the same dendrite are evaluated. The marked synapse is replaced by the best performing candidate synapse. Note that it is possible for multiple binary synapses to form between an input neuron and a dendrite.}
+\label{fig:constructive_neural_network_sp_nnld}
+\end{figure}
+
+\begin{algorithm}
+\caption{Structural plasticity for NNLD (offline)}
+\label{alg:structural_plasticity_nnld_offline}
+\begin{algorithmic}[1]
+\While{any misclassifications \textbf{and} iteration $<$ maximum iteration} 
+	\State{select synapses at random for performance evaluation}
+	\For{\textbf{each} sample in training data set, $(\mathbf{x},y) \in X$}
+		\State{simulate the spiking neuron and predict class of sample input $\mathbf{x} \rightarrow \hat{y}$}
+		\If{sample misclassified, $\hat{y} \neq y$}
+			\State{update performance of selected synapses}
+		\EndIf
+	\EndFor
+	\State{select the synapse with the worst performance}
+	\State{select random input neurons as candidates for a replacement synapse}
+	\For{\textbf{each} sample in training data set, $(\mathbf{x},y) \in X$}
+		\State{simulate the spiking neural network for sample input $\mathbf{x}$}
+		\If{sample misclassified, $\hat{y} \neq y$}
+			\State{update performance of replacement synapse candidates}
+		\EndIf
+	\EndFor	
+	\State{replace worst performing synapse with best performing candidate}
+\EndWhile
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Structural plasticity for NNLD (online)}
+\label{alg:structural_plasticity_nnld_online}
+\begin{algorithmic}[1]
+\For{\textbf{each} spike pattern in the pattern set, $p \in P$}
+	\For{\textbf{each} time step (or spike time) during the pattern, $t \in [0, T_{p}]$}
+		\State{update the neural network simulation}
+		\State{update performance of synapses using STDP-based rule}
+	\EndFor
+	\For{\textbf{each} postsynaptic neuron that spiked $n \in f_{p}$ for pattern $p$}
+		\State{mark the synapse $s$ to $n$ with the worst performance for replacement}
+		\State{select replacement synapse candidates, $S_{n,\text{can}}$}
+	\EndFor
+	\For{\textbf{each} time step (or spike time) during the pattern, $t \in [0, T_{p}]$}
+		\State{update the neural network simulation}
+		\State{update performance of $S_{n,\text{can}}$, $n \in f_{p}$, using STDP-based rule}
+	\EndFor
+	\State{replace the worst performing synapses with the best performing candidates}
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+
+%The offline structural plasticity algorithm \citep{Roy2016}, classification performance is evaluated for each training sample; however, synapse performance is only updated for misclassified training samples.
+
+The offline and online structural plasticity algorithms have similar sequences of processes and similar approaches to integration with the neural network.
+The training has two distinct phases of performance evaluation. 
+The first phase of training evaluates the performance of existing synapses to identify the worst performing synapse and mark it for replacement.
+The second phase of training evaluates the performance of a set of candidate replacement synapses.
+In each training phase, the full set of training samples is applied (offline algorithm) or one input spike pattern is applied (online algorithm) to the network of neurons.
+
+These constructive algorithms perform STDC as both the offline and online structural plasticity algorithms have the calculations of synapse performance dependent on the timing of neuron spikes.
+Performance calculations in the offline algorithm are based on the dendrite and synapse contribution at the time of the maximum postsynaptic neuron potential.
+The synapse contribution is dependent on the spike time of the presynaptic neuron.
+Given that the offline and online algorithms only allow synapses to have a weight of 1, there is no need for parameter calculations for construction.
+
+The online algorithm calculates performance using a rule based on STDP, with performance values for each synapse updated at presynaptic and postsynaptic spike times.
+Mirroring standard STDP, a postsynaptic neuron spike after a presynaptic neuron spike produces a positive change in performance.
+A presynaptic neuron spike after a postsynaptic neuron spike produces a negative change in performance.
+Lateral inhibition between postsynaptic neurons produces competition, tuning neurons for patterns or specific spike latencies within a pattern. 
+
+The refractoriness-based construction, the evolving spiking neural network, and the structural plasticity algorithm are the primary constructive algorithms found in literature that perform spike-timing-dependent construction.
+Each of these constructive algorithms has been described here and shown to have a different approach to integrating the constructive algorithm steps and processes with the neural network training or operation.
+The eSNN and NNLD constructive algorithms, as communicated, require a distinct period of spiking neural network activity for each training example.
+
+The eSNN calculates parameters for new neurons by ranking input neurons in order of their spiking.
+This ranking requires a defined start time for each input pattern. 
+Furthermore, the basic eSNN algorithm does not accommodate patterns in spikes after the first spike of each input neuron.
+The NNLD constructive algorithms also require defined input spike pattern periods.
+These algorithms also specify that the input spike patterns be re-simulated to calculate the performance of replacement synapse candidates.
+Both the eSNN and NNLD constructive algorithms would need to be modified to be applied to continuous simulation of a spiking neural network with multiple patterns.
+
+The refractoriness-based constructive algorithm is designed to operate with a continuous simulation of a spiking neural network without defined start or end times for input patterns.
+In part, this may be a result of the refractoriness-based algorithm being developed for reinforcement learning tasks that can have extended durations.
+The simple construction process in refractoriness-based construction evaluates performance in each time step and performs construction if the recent input pattern is not represented in the network.
+The complex construction process has a combination of performance calculations and conditions that also operate during the spiking neural network simulation.
+
+The three classes of STDC algorithms described here were designed for specific neuron models: refractoriness-based construction used neurons with a refractoriness variable \citep{Takita2005}; the eSNN used rank order coding to update neurons and calculate parameters \citep{Wysoski2010}; and the structural plasticity algorithm reviewed was developed for a neuron with non-linear dendrites \citep{Roy2016a}.
+Each of these constructive algorithms have processes that are generally applicable to networks of neurons using other spiking models.
+The refractoriness value can be substituted for a spike time to allow a number of the constructive algorithm processes to generalise across a wide range of spiking neuron models.
+The eSNN and NNLD constructive algorithms have been applied to a range of similar spiking neuron models \citep{Kasabov2013, Wang2014, Roy2016b}; however, these constructive algorithms disrupt the simulation for each input pattern and may interfere with the behaviour of the neuron and network models.
+
+The compatibility of existing STDC algorithms with other spiking neuron and network models may be better understood with a detailed description and discussion of the algorithm processes for parameter calculation and performance evaluation.
+
+
+\subsection{Parameter Calculation}
+
+Parameter calculation processes can be used in the creation of new network components and to merge new or existing network components.
+Two of the constructive spiking neural networks described have parameter calculation processes: the refractoriness-based construction \citep{Takita2005} has distinct parameter calculations for its simple and complex construction processes; the evolving spiking neural network and its variants \citep{Wysoski2010, Schliebs2013, Dora2016, Wang2017} have synapse weights and neuron parameter calculations that are used as inputs in performance calculations.
+The structural plasticity algorithm for neurons with non-linear dendrites \citep{Roy2016a, Roy2016b, Roy2017} creates a synapse with the same parameters as the pruned synapse and does not create new neurons; therefore, parameter calculations for new network components are not required.
+
+The refractoriness-based algorithm \citep{Takita2005} has two sets of constructive processes: `simple' construction and `complex' construction (Figure~\ref{fig:constructive_neural_network_rbc}).
+The simple construction process results in a new neuron, $j_{\text{new}}$, in the first hidden layer, $H_{1}$, with connections from active input neurons, $I^{A}$, and a new neuron, $k_{\text{new}}$, in the second hidden layer,$H_{2}$, with a connection from $j_{\text{new}}$ and connections to all neurons in the output layer, $l \in L$.
+The parameters for the neurons and many of the connections are predefined.
+The weights of connections from the active input neurons, $i \in I^{A}$, to the new hidden neuron $j_{\text{new}}$ need to be calculated,
+\begin{equation}
+	w_{i \in I^{A},j_{\text{new}}} = w_{0}/|I^{A}|,
+\end{equation}
+where $w_{0}=\phi + \gamma$, that is, the neuron threshold for spiking $\phi$ plus a positive margin $\gamma$, and $|I^{A}|$ is the number of active input neurons. 
+The connection between the new neurons in each hidden layer, $w_{j_{\text{new}}, k_{\text{new}}}$, and the new neuron in the second hidden layer and the output neurons, $w_{k_{\text{new}}, l \in L}$, are set to the constant $w_{0}$.
+The probability of output connections passing a signal is initialised with a base value of 0 with outputs initially selected with an equal random chance.
+
+The parameter calculations for the complex construction process \citep{Takita2005} are designed to create a neuron in $H_{2}$ that detects a longer sequence of states or activations in the neurons in $H_{1}$ and can correct the poor output selections of another $H_{2}$ neuron.
+Performance evaluation processes select the worst performing neuron in $H_{2}$.
+This worst performing neuron, $k_{\text{min}}$, has connections from the set of $H_{1}$ neurons, $J_{k_\text{min}}$.
+Parameter calculation occurs when $k_{\text{min}}$ spikes, triggering the construction of a neuron, $k_{\text{new}}$, in $H_{2}$. 
+At the time of this spike, the set of $H_{1}$ neurons, $J_{\text{new}}$, that will connect to $k_{\text{new}}$ are found: $J_{k_\text{min}}$ plus the $H_{1}$ neuron with the highest refractoriness not already in $J_{k_\text{min}}$.
+
+Connection weights are calculated if no neuron in $H_{2}$ already has connections from the exact set of neurons in $J_{\text{new}}$.
+For the purposes of the connection weight calculation, these neurons are assigned indices $m = 1, \dots, |J_{\text{new}}|$, in order of increasing refractoriness (least recent to most recent spike).
+The weight of each connection is calculated as
+\begin{equation}
+	w_{m,k_{\text{new}}} = w_{0} \cdot m / |J_{\text{new}}| - \sum_{p=1}^{p<m} w_{p,k_{\text{new}}} \cdot (1-d_{k_{\text{new}}})^{(t^{f}_{m}-t^{f}_{p})}.
+\end{equation}
+The first component of the equation, $w_{0} \cdot m / |J_{\text{new}}|$, increases in order of the least recent to most recent neuron to spike.
+The second component, $- \sum_{p=1}^{p<m} w_{p,k_{\text{new}}} \cdot (1-d_{k_{\text{new}}})^{(t^{f}_{m}-t^{f}_{p})}$, subtracts a sum based on the weights already calculated.
+The contribution of previously calculated weights, $w_{p,k_{\text{new}}}$, is reduced by the refractoriness decay factor, $(1-d_{k_{\text{new}}})$, for neurons in $H_{2}$.
+The exponent of the decay factor is the difference in the spike time of the neuron $m$, denoted $t^{f}_{m}$, with synapse weight presently being calculated, and the times of earlier spikes, $t^{f}_{p}$, from neurons in $J_{\text{new}}$.
+
+The authors of the refractoriness-based constructive algorithm \citep{Takita2005} state that this complex parameter calculation process results in neurons that only spike in response to the same pattern presented in full; however, this is not demonstrated experimentally.
+The proposal of parameter calculation processes without presenting deeper investigations of their performance is prevalent in the constructive neural network literature.
+
+
+The evolving spiking neural network \citep{Wysoski2010} calculates synapse weights for a new neuron on each training input (Figure~\ref{fig:constructive_neural_network_esnn}).
+The connection weights are determined by the order of presynaptic neuron spikes,
+\begin{equation}
+	w_{i,j} = \text{mod}^{\text{order}(i,j)},
+\end{equation}
+where $\text{mod} \in (0,1)$ is described as a modulation factor and $\text{order}(i,j)$ is a function that returns the arrival number (increasing integers starting at zero) of the spike from presynaptic neuron $j$ to the new postsynaptic neuron $i$.
+This produces connection weights that descend exponentially in the order that each presynaptic neuron spikes, from the first to the last.
+This result is approximately the inverse of the complex refractoriness-based parameter calculation \citep{Takita2005}, which has a component that increases the synapse weights from neurons that spike later.
+
+The rank-order-coding spiking neuron model \citep{Thorpe2001} was developed as a model capable of producing the rapid visual processing of the biological brain.
+Given that the postsynaptic spike time will be after a number of presynaptic neuron spikes and that the trend of weight calculations is for presynaptic neurons that spike later to be assigned lower weights, this process of calculating synapse weights is the opposite of the modifications produced by the standard model of STDP.
+
+Alternative approaches to calculating the neuron parameters in the eSNN-based algorithms have been investigated.
+The growing-pruning spiking neural network or GPSNN \citep{Dora2015a} and the self-regulating evolving spiking network \citep{Dora2016} use the eSNN rank order weight calculation rule; however, the rule is applied separately to sets of input neurons grouped for each input feature (each element of the input vector).
+
+The basis-coupled rank-order learning \citep{Shirin2013} and Sequential Learning Spiking Neural Classifier \citep{Dora2015b} perform weight calculations using input feature values and Gaussian receptive field parameters.
+Each input feature, $b$, has a set of input neurons, $j \in J$, that have spike times calculated from Gaussian receptive fields (basis functions). 
+Synapse weights to a new postsynaptic neuron, $i$, are calculated based on the order of spikes for that input feature and the distance of the input feature value, $x_{b}$, to the input neuron receptive field centre, $\mu_{j,b}$,
+\begin{equation}
+	w_{i,j,b} = \text{mod}^{\text{order}(i,j)} / ( 1 + |x_{b} - \mu_{j,b}| ).
+\end{equation}
+The result is that the calculated synapse weight is inversely proportional to the Euclidean distance of the feature input value and the associated receptive field centre.
+This constructive process produces finer variations in synapse weights than the standard eSNN, which only uses the ranking process.
+
+%		\item Evolving Spiking Neural Classifier or ESNC \citep{Wang2015a} 
+%		\item SpikeTemp \citep{Wang2017} 
+The evolving spiking neural classifier or ESNC \citep{Wang2015a}, the SpikeComp algorithm \citep{Wang2015b} and the SpikeTemp algorithm \citep{Wang2017} adopt an approach close to the eSNN; however, rather than synapse weights being calculated based on spike order, synapse weights are calculated using an exponential decay function,
+\begin{equation}
+	w_{i,j} = w_{0} + \text{exp}(- t^{f}_{j} / \tau),
+\end{equation}
+with a constant, $w_{0}$, presynaptic neuron spike time, $t^{f}_{j}$, and time constant, $\tau$.
+The constructive algorithms may add neurons to a hidden layer in a three-layer network (input layer, hidden layer, output layer) or add neurons to an output layer in a two-layer network (input layer, output layer).
+Neurons added to a hidden layer require connection weights to the preceding and succeeding layer: different constant values can be selected, for example \citep{Wang2015a}. % $w_{i,j,0}=0.1$, $w_{o,i}=0.01$) and used to calculate the activation threshold of the new neuron using the exponential decay function of the integrate-and-fire neuron model.
+%The result is an activation threshold calculated using Equation~\ref{ch:raaol:eq:psp_th_exp_decay}.
+A survey of the literature \citep{Schliebs2013} suggests that the weight constant is not present in the original eSNN algorithm.
+
+%		\item Dynamic evolving spiking neural network or deSNN \citep{Kasabov2013} 
+Two of the constructive spiking neural networks for STDC found in literature include a synaptic plasticity model: the dynamic evolving spiking neural network or deSNN \citep{Kasabov2013} and an eSNN-related algorithm described as structure learning \citep{Wang2014}.
+Both the deSNN and the structure learning algorithm incorporate the plasticity models into the calculation of parameters for neuron construction to perform classification tasks.
+Nevertheless, synaptic plasticity models are an important feature in many simulations in neuroscience. 
+This indicates a potential for constructive spiking neural networks to be developed for simulations of biological neural networks for neuroscientific studies.
+
+The deSNN \citep{Kasabov2013} extends the weight calculation of the original eSNN to include spike-driven synaptic plasticity.
+Synapse weights are first calculated using the original rank order learning method for the first spike of each presynaptic neuron.
+Initialised synapse weights then drift in each subsequent time step according to whether the presynaptic neuron spikes, 
+\begin{equation}
+	\Delta w_{i,j}(t) = \begin{cases} D_{\text{up}} & \text{if } j \text{ spikes at time step } t, \\ 
+							D_{\text{down}} & \text{otherwise,} \end{cases}
+\end{equation}
+where $D_{\text{up}}$ is positive and $D_{\text{down}}$ is negative.
+
+Two approaches to implementing a deSNN for classification are described \citep{Kasabov2013} with different requirements for the storage of calculated parameters. 
+The first approach (referred to as deSNNm) starts the classification of an input pattern with all synapse weights initialised to the rank order learning values.
+The synapse weights are adapted using the drift equation until the first postsynaptic neuron spike provides a prediction of the pattern class.
+This approach only requires the synapse weights from the the rank order calculation to be stored.
+The second approach (referred to as deSNNs) starts the classification of an input pattern with a new calculation of synapse weights using the rank order learning and drift equation. 
+The pattern class is predicted through a comparison of the initial rank order learning weight vector and the final weight vector of the new neuron with the stored vectors for existing neurons.
+
+The description of the synapse-driven synaptic plasticity rule implemented in the deSNN is a simplification of the original spike-driven synaptic plasticity rule \citep{Fusi2000, Brader2007}.
+The original plasticity model has a bistable dynamic variable, $x_{i,j}(t)$, for each synapse that determines if the synapse weight is potentiated, $w_{i,j}(t) = w_{+}$ if $x_{i,j}(t)>\theta_{x}$, or depressed, $w_{i,j}(t) = w_{-}$ if $x_{i,j}(t)<\theta_{x}$.
+The synapse variable $x_{i,j}(t)$ decays to a minimum when below the threshold, $x'_{i,j}(t) = - \beta$ if $x_{i,j}(t) \leq \theta_{x}$, and rises to a maximum when above the threshold, $x'_{i,j}(t) = \alpha$ if $x_{i,j}(t) > \theta_{x}$.
+The synapse variable $x_{i,j}(t)$ also experiences step changes at presynaptic spike times,
+\begin{equation}
+ 	x_{i,j}(t_{j}) \gets 	\begin{cases} x_{i,j}(t_{j}) + a & \text{if } V_{i}(t_{j}) > \theta_{V} \text{ and } \theta_{\text{up}}^{l} < C_{i}(t_{j}) < \theta_{\text{up}}^{h}, \\
+							x_{i,j}(t_{j}) - b & \text{if } V_{i}(t_{j}) \leq \theta_{V} \text{ and } \theta_{\text{down}}^{l} < C_{i}(t_{j}) < \theta_{\text{down}}^{h}. \end{cases}
+\end{equation}
+The synaptic variable $x_{i,j}(t)$ changes according to the postsynaptic neuron potential, $V_{i}(t)$, and the voltage threshold, $\theta_{V}$.
+The additional variable $C_{i}(t)$ represents calcium in the cell that changes over time, $C'_{i}(t) = (-1/\tau_{C}) \cdot C_{i}(t) + J_{C} \sum_{t_{i} \leq t} \delta(t-t_{i})$.
+Presynaptic neuron spikes contribute a constant value $J_{C}$ to the postsynaptic calcium variable that decays with time constant $\tau_{C}$.
+
+%		\item Radial-time basis function evolving spiking neural network \citep{Wang2014}
+The structure learning algorithm also incorporates synaptic plasticity models \citep{Wang2014} and has a similar algorithm organisation to the eSNN but a distinctly different approach to the calculation of synapse weights.
+In the event the performance threshold is not met, the weights of the new neuron are created from the weights of the winning existing neuron.
+The weights of the winning neuron are scaled up by a constant factor ($1.005$) and then the new neuron is trained on the current input using rules derived from STDP models.
+The STDP curve applied to the synapse weights from the input neurons to the constructed layer is a Gaussian function that is shifted to increase weights when the presynaptic neuron spikes within a small range before the postsynaptic neuron and decrease the weight outside of this range,
+\begin{equation}
+	\Delta w_{i,j} = \eta \cdot \Big [ (1-b) \cdot \exp \Big ( \frac{-(\Delta t_{i,j} - p)^{2}}{\beta^{2}} \Big ) + b \,\Big ].
+\end{equation}
+In the reported Gaussian STDP curve, $\eta$ is the learning rate ($0.0025$), $b$ is a bias ($-0.2$), $\beta$ controls the width of the Gaussian (\SI{0.6}{\milli\second}), and $p$ is the shift of the centre (\SI{-2.85}{\milli\second}).
+A region of the standard exponentially-decaying STDP curve is applied to the synapses from the constructed layer to the output; however, supervised learning is performed to switch the curve between negative and positive depending on the desired output class,
+\begin{equation}
+	\Delta w_{j,k} = \begin{cases} 
+		A_{p} \cdot \exp ( -\Delta t_{j,k} / \tau_{p} ) & \text{if } k \in c \text{ and } \Delta t_{j,k} > 0, \\
+		- A_{n} \cdot \exp ( -\Delta t_{j,k} / \tau_{n}) & \text{if } k \notin c \text{ and } \Delta t_{j,k} > 0, \\
+		0	& \text{otherwise.} \end{cases}
+\end{equation}
+Note that no update occurs if the presynaptic neuron spikes at the same time or after the postsynaptic neuron (that is, $\Delta t_{j,k} \leq 0$) and each output neuron, $k$, is associated with a specific output class, $c$.
+%%%% Here might be a good spot to put a more detailed discussion of the plausibility of the plasticity models implemented in deSNN and the structure learning network %%%%
+This supervised switching of STDP polarity is not justified with any reference to biological observations.
+
+The eSNN-related constructive spiking neural networks typically include processes for calculating activation thresholds for new neurons.
+The standard approach \citep[see][]{Wysoski2010, Kasabov2013, Wang2015a, Wang2015b, Wang2017, Shirin2013, Dora2015a, Dora2015b, Dora2016} is to set the threshold to some fraction, $b \in (0,1)$, of the maximum postsynaptic potential ($PSP$) value recorded for an input sample,
+\begin{equation}
+	PSP_{i,\text{Th}} = b \cdot \max_{t} PSP_{i}(t).
+\end{equation}
+The calculation of neuron threshold ($PSP_{i,\text{Th}}$) depends on the calculations of synapse weights and the neuron models used in the constructive spiking neural network.
+
+The original eSNN \citep{Wysoski2010} uses a rank order coding neuron model that calculates the postsynaptic potential induced by each presynaptic neuron spike using the same mod and order functions,
+\begin{equation}
+	PSP_{i}(t) = \sum_{j \in J,\; t^{f}_{j} \leq t} w_{i,j} \cdot \text{mod} ^ {\text{order}(i,j)}.
+\end{equation}
+Note that this results in the postsynaptic potential being the result of two spike order calculations: one for the weight at the time of construction and one for the current input spikes.
+%In the deSNN \citep{Kasabov2013}
+
+The growing-pruning spiking neural network \citep{Dora2015a} uses the eSNN rank order learning rule for calculating input weights to new neurons; however, the threshold is calculated specifically to produce a desired spike time.
+The calculation of the threshold is designed to accommodate a spike response neuron model \citep{Gerstner2002} and produce a spike at a predefined ideal time, $T_{0}$,
+\begin{equation}
+	PSP_{i,\text{Th}} = \int_{0}^{T_{0}} \sum_{j \in J,\; t_{j} < T_{0}} w_{i,j} \cdot \epsilon(t - t_{j}) . \mathrm{d}t.
+\end{equation}
+The transmission of postsynaptic potential is given by the alpha-function kernel $\epsilon(t) = \frac{t}{\tau} \cdot \text{exp}(1 - \frac{t}{\tau})$.
+An integral of this form is also used to calculate the membrane potential of the spiking neuron model in this constructive spiking neural network.
+The authors use a neuron model and threshold calculation rule without integration in subsequent work \citep{Dora2016},
+\begin{equation}
+	PSP_{i,\text{Th}} = \sum_{j \in J,\; t_{j} < T_{0}} w_{i,j} \cdot \epsilon(T_{0} - t_{j}).
+	\label{ch:raaol:eq:psp_th_exp_decay}
+\end{equation}
+Note that these calculations of the threshold to produce the given spike time $T_{0}$ were not shown to prevent the neuron potential exceeding this threshold value at times prior to $T_{0}$ for other input values.
+
+The eSNN-related algorithms often have rules for merging the parameters calculated for a new neuron with those of an existing neuron if performance conditions are satisfied.
+This merging process is typically implemented as a weighted average \citep{Schliebs2013}, for example,
+\begin{equation}
+	w_{m,j} = \frac{w_{i,j} + X_{m} \cdot w_{m,j}}{1+ X_{m}},
+	\label{ch:raaol:eq:esnn_weight_merge}
+\end{equation}
+where each synapse weight of the new neuron, $w_{i,j}$, is used to update the respective synapse weight of the existing neuron, $w_{m,j}$, weighted by the number of past weight vectors merged with the existing neuron, $X_{m}$.
+
+The adaptive structure algorithm \citep{Wang2014} also merges the pair of existing neurons that have nearest average winning spike times if the difference is within a threshold; the resulting parameters follow a similar pattern:
+\begin{equation}
+	w_{c,j} = \frac{X_{a} \cdot w_{a,j} + X_{b} \cdot w_{b,j}}{ X_{a} + X_{b} }. 
+\end{equation}
+The spiking neural network with adaptive structure \citep{Wang2014} includes STDP-based rules for plasticity and rules for neuron merging; however, their contributions to learning performance are not sufficiently disentangled to make a clear attribution.
+
+Later constructive algorithm developments \citep{Dora2015a, Dora2015b, Dora2016} reinterpret the eSNN neuron merging process as an adaptation process with a non-decaying learning rate, for example,
+\begin{equation}
+	w_{m,j} = w_{m,j} + \eta \cdot (w_{i,j} - w_{m,j}),
+\end{equation}
+where $\eta$ is a constant or adaptive learning rate.
+
+
+Within the STDC literature, constructive algorithms have been found that calculate and store parameters that encode neuron spike times \citep{Wang2014, Wang2015a}.
+These parameters are utilised in the calculation and evaluation of performance but do not have a direct function in the neuron or network models; therefore, these parameters will be discussed in the next section.
+
+
+\subsection{Performance Evaluation}
+
+Algorithms found in literature that perform STDC present a number of approaches to the calculation and evaluation of performance. 
+Performance calculations can be performed directly on spike timing \citep{Roy2017}, operate on alternative representations of neuron spike timing \citep{Takita2005}, or be performed on parameters calculated from neuron spike timing \citep{Wysoski2010}.
+Constructive algorithms can still be classified as performing STDC if performance calculations do not depend directly or indirectly on spike timing, but another process of the constructive algorithm does depend on spike timing.
+
+The refractoriness-based constructive algorithm \citep{Takita2005} has two constructive processes and two sets of performance conditions for initiating construction.
+The `simple' construction process is designed to create neurons in $H_{1}$, the first hidden layer, that detect the environment state from combinations of active input neurons.
+At each time step the simple construction process identifies the subset of recently active input neurons, $I_{A} \subseteq I$, through finding neurons with refractoriness, $R_{i}(t)$, above a threshold, $\theta^{A}_{R}$, 
+\begin{equation}
+	I_{A} = \{i | R_{i}(t) > \theta^{A}_{R}, \; i \in I \}.
+\end{equation}
+If there is no neuron with that set of connections, $I_{A} \notin I_{j \in H_{1}}$, then a neuron with those connections is constructed.
+This constructed neuron detects when that set of input neurons spike together, representing a unique environment state in the reinforcement learning task.
+
+The `complex' construction process is designed to create neurons in $H_{2}$, the second hidden layer, to detect transitions between environment states and correct poor reinforcement learning performance.
+The performance is calculated and evaluated in a number of steps that include incorporating a reward feedback signal, $r(t)$, from the reinforcement learning task.
+In each time step each neuron in the second hidden layer, $k \in H_{2}$, has an internal performance variable updated,
+\begin{equation}
+	P_{k}(t+1) = \begin{cases} (1-d_{P}) \cdot P_{k}(t) & \text{if } R_{k}(t) < \theta^{B}_{R}, \\
+		\displaystyle{(1-d_{P}) \cdot \bigg( P_{k}(t) + \frac{r(t) \cdot R_{k}(t)}{\sum_{k \in H_{2},\; R_{k}(t) \geq \theta^{B}_{R}} R_{k}(t)} \bigg)} & \text{otherwise.} \end{cases}
+\end{equation}
+The update of performance, $P_{k}(t)$, that neuron $k$ receives depends on its refractoriness, $R_{k}(t)$, and the given refractoriness threshold, $\theta^{B}_{R}$.
+The next step in the performance evaluation occurs in longer intervals in the neural network operation.
+The neuron in the second hidden layer with the lowest performance value, $k_{\text{min}} = \argmin_{k} P_{k}(t)$, is determined and marked for counteraction.
+The next step in performance evaluation occurs when the marked neuron spikes. 
+
+The spike of the marked neuron triggers the comparison of $H_{1}$ neuron refractoriness values to determine the most recent spiking neurons.
+The set of neurons, $J_{B}$, to connect to a new neuron in $H_{2}$ are found from the combination of neurons connected to $k_{\text{min}}$ and the most recent spiking neuron that is not connected to $k_{\text{min}}$. 
+If no neuron in $H_{2}$ already exists with input connections from that exact set of neurons, $J_{B} \notin J_{k \in H_{2}}$, construction is performed.
+
+An important feature in the refractoriness-based constructive algorithm is the prevention of construction in the event that a neuron already exists with the proposed set of connections.
+A conceptually similar performance criterion is used in the standard eSNN \citep{Wysoski2010} and a number of the related constructive algorithms \citep{Shirin2013, Dora2015b, Wang2017}.
+The eSNN calculates parameters for a new neuron and then determines if an existing neuron adequately represents the new parameter values.
+This performance calculation is based on a threshold of the minimum Euclidean distance between the weight vectors $\textbf{w}_{i}$, $i \in I$, and $\textbf{w}_{\text{new}}$, that is, the weight vectors of existing neurons and the proposed neuron is cancelled if
+\begin{equation}
+	\min_{i \in I} ||\textbf{w}_{i} - \textbf{w}_{\text{new}}|| < \theta_{d}. %d_{\text{min}}
+\end{equation}
+The eSNN literature often describes this condition as a threshold on the similarity between weight vectors, calculated as the inverse of the Euclidean distance.
+If the proposed parameter values are not sufficiently unique (an existing neuron corresponds sufficiently to the input sample) the parameters are merged with the nearest neuron.
+Given that synapse weights are calculated from the order of neuron spikes, this performance condition is indirectly dependent on spike timing.
+
+The activity of a spiking neuron model is time dependent and may have a complex relationship to input activity and synapse weights.
+Therefore, the effectiveness of comparing synapse weights to determine the similarity of neuron activity should receive a deeper investigation before being accepted.
+In spiking neural networks that use spike timing to represent values (that is, use time coding), performance could be compared  directly on the basis of neuron spike timing.
+A number of eSNN-related constructive algorithms evaluate the neural network performance based directly on neuron spike timing \citep{Dora2015a, Dora2016, Wang2014, Wang2015a}.
+
+The Growing-Pruning Spiking Neural Network \citep{Dora2015a} has two spike-timing-dependent performance conditions that result in the addition of a neuron.
+The GPSNN constructs neurons in a hidden layer that are then connected to output neurons.
+The first condition responds to correct classifications that occur later than a threshold time,
+\begin{equation}
+	(c_{d} = c_{f}) \wedge ((t_{f} - T_{0}) > T_{C}), %\text{, and} 
+\end {equation}
+where $c_{d}$ is the desired class for the input, $c_{f}$ is the class of the first neuron to spike, $t_{f}$ is the first neuron spike time, $T_{0}$ is a predefined ideal spike time, and $T_{C}$ is a classification time threshold.
+The $\wedge$ is used here to denote a logical AND.
+A correct classification that occurs late is not robust. 
+Parameter adaptation could reduce the winning neurons association with past input patterns with distinct features; therefore, a new neuron is created to detect the present input pattern.
+
+The second condition responds to the case when the first neuron to spike is a misclassification and the spike time of that neuron that exceeds a threshold range,
+\begin{equation}
+	(c_{d} \neq c_{f}) \wedge ((t_{f} - T_{0}) > T_{M}),
+\end{equation}
+where $T_{M}$ is a misclassification time threshold.
+The GPSNN \citep{Dora2015a} does not include a process for depressing the weights of winning neurons that respond to the wrong input class.
+A late misclassification also indicates that there is no early correct neuron spike; therefore, the classification can be corrected quickly through construction.
+An early spike that is a misclassification, however, may have beaten an early spike from a neuron of the correct class that could be improved with a parameter update.
+
+The Self-Regulating Evolving Spiking Neural classifier or SRESN classifier \citep{Dora2016} reproduces the two time-dependent conditions for construction in the GPSNN \citep{Dora2015a} and adds a third condition to handle class overlap.
+The SRESN network omits the hidden layer of the GPSNN and performs construction directly in the output layer with each constructed neuron assigned a class. 
+This third condition triggers construction in the event that the first output neuron spike is the incorrect class and is within a time threshold, and the time from the first (incorrect) spike to the first correct-class neuron spike is above a threshold,
+\begin{equation}
+	(c_{d} \neq c_{f}) \wedge (t_{f} - T_{0} < T_{M}) \wedge (( t_{fd} - t_{f} ) > T_{U}/2).
+\end{equation}
+Here $t_{fd}$ is the first spike time a desired or correct-class output neuron, $t_{f}$ is the first spike time of any output neuron, and $T_{U}/2$ is the threshold for updating.
+This condition results in the construction of a new neuron and weight updates to increase the spike latency of the incorrect-class neuron that spiked first.
+
+
+The performance conditions reported in the spiking neural network with adaptive structure \citep{Wang2014} and the SRESN \citep{Dora2016} have been drawn on in the development of the SpikeComp constructive algorithm \citep{Wang2015b}.
+Construction is performed automatically for any output class that does not have an associated neuron.
+The spike times of the winning neuron of the correct class, $t_{fd}$, and the winning neuron of all other classes, $t_{m}$, are calculated for the input and evaluated against respective thresholds, $\theta_{fd}$ and $\theta_{m}$.
+Thresholds are calculated from the average time of winning spikes (centres) for those neurons, $C_{fd}$ and $C_{m}$ respectively, and given radius constants, $R_{fd}$ and $R_{m}$, for the correct class and for other classes, $\theta_{fd}=C_{fd} + R_{fd}$ and $\theta_{m} = C_{m} + R_{m}$ respectively.
+%Note that there is one misclassification radius for all neurons.
+If any of the following spike-time conditions are met then construction is initiated,
+\begin{align}
+	& (t_{fd} < t_{m}) \wedge (t_{fd} > \theta_{fd}) \text{, or} \\
+	& t_{fd} > t_{m} \text{, or} \\
+	& (t_{fd} < t_{m}) \wedge (t_{m} < \theta_{m}).
+\end{align}
+In the third case, neuron addition is accompanied by modification of the incorrect class neuron to delay the future spike times for similar input patterns. % if $t_{m} < \theta_{m}$.
+
+The GPSNN \citep{Dora2015a}, SRESN \citep{Dora2016}, and SpikeComp \citep{Wang2015b} demonstrate evaluations of performance using neuron spike times.
+However, like other eSNN-related constructive algorithms, each input sample is treated as a separate period of network activity.
+These constructive algorithms would need to be revised to be compatible with an ongoing spiking neural network simulation.
+Identifying the first neuron spike and an ideal postsynaptic neuron spike time may be complicated if the spiking neural network simulation does not have separable activity and sample start times.
+%Nevertheless, the approaches to performance evaluation found in the eSNN-related literature are indicative of variety of potential solutions.
+
+The algorithm for spiking neural networks with adaptive structure \citep{Wang2014} demonstrates another spike-timing-dependent approach to performance evaluation within an eSNN-related algorithm. 
+The performance of constructed neurons is calculated as a weighted average of its spike times for input samples that it wins (spikes first).
+This average winning spike time, $C_{i}$, of neuron $i$ is interpreted as the centre of a radial basis function. %\text{win}
+The existing neural network performance is considered satisfactory if the spike time, $t_{f}$, of the winning neuron $f$ is within a ratio threshold of the average winning time of that neuron,
+\begin{equation}
+	\frac{|t_{f} - C_{f}|}{ C_{f} } \leq \theta_{C}.
+\end{equation}
+The threshold increases as current training sample number increases,
+\begin{equation}
+	\theta_{C} = \theta_{0} \times \lfloor x/U + 1 \rfloor,
+\end{equation}
+where $\theta_{0}$ indicates the initial threshold, $\lfloor \cdot \rfloor$ indicates the floor operation returning the nearest integer lower than or equal to the enclosed value, $x$ is the current training sample number, and $U$ is a constant threshold update period.
+If the spike time does not satisfy the threshold, a new neuron is constructed.
+
+In the event that the winning neuron has an acceptable spike time, the average winning time of that neuron is updated,
+\begin{equation}
+	C_{f} \gets \frac{t_{f} + X_{f} \cdot C_{f}}{1 + X_{f}},
+\end{equation}
+with the present value weighted by the number of input samples that neuron has won, $X_{f}$.
+
+This algorithm for adapting the structure \citep{Wang2014} also merges the neurons with the nearest average winning spike times if they are within a margin,
+\begin{equation}
+	\min_{i,m \in I, \, i < m} |C_{i} - C_{m}| < \theta_{d}.
+\end{equation}
+This combination of performance conditions aims to produce a different spike time for each hidden neuron.
+The value of interpreting the average spike time of a neuron as the centre of a single radial basis function is unclear.
+Intuitively, it might be expected that weights would be sufficient to differentiate classes with neurons and that constructing and training neurons to spike at different times unnecessarily reduces the number of classes that can be stored.
+Future work by the authors \citep{Wang2015a} extends this approach with neurons storing a spike delay for each input neuron.
+
+The Evolving Spiking Neural Classifier or ESNC \citep{Wang2015a} considers the difference in spike times of the new neuron with each presynaptic neuron,
+\begin{equation}
+	\mathbf{c}_{i} = t_{i} - \mathbf{t}_{J}.
+\label{ch:raaol:eq:wang2015a_spike_time_difference_vector}
+\end{equation}
+The vector $\mathbf{c}_{i}$ (a multidimensional `centre') stores the difference in the postsynaptic neuron spike time, $t_{i}$, relative to the vector of presynaptic neuron spike times, $\mathbf{t}_{J}$.
+The constructive algorithm calculates performance based on the minimum distance between the new vector of spike time differences, $\mathbf{c}_{\text{new}}$, to the vectors of spike time differences of existing neurons, $\mathbf{c}_{i \in I}$,
+\begin{equation}
+	\min_{i \in I} ||\mathbf{c}_{\text{new}} - \mathbf{c}_{i}|| \leq \theta_{d}.
+\end{equation}
+(The authors report this condition as a threshold on the inverse of the distance.)
+If the condition is satisfied the proposed neuron is merged with the nearest neuron; otherwise, the neuron is added to the neural network.
+This differentiation between neurons based on the difference in presynaptic and postsynaptic spike times is an approach to performance evaluation that may be generally applicable to constructive spiking neural networks.
+This may have a strong synergy with network models that have variable transmission delays \citep{Izhikevich2006}.
+
+
+%Roy constructive algorithms
+In the offline structural plasticity algorithm for learning spike time codes \citep{Roy2016a} the performance of individual synapses is calculated with a cost function,
+\begin{equation}
+	E = 	\begin{cases} 	V_{\text{thr}} - V(t_{\text{max}}), & \text{ if } P^{+}, \\
+								V(t_{\text{max}}) - V_{\text{thr}}, & \text{ if } P^{-}. \end{cases} 
+\end{equation}
+The cost function depends of whether the spike pattern presented is one that should elicit a postsynaptic neuron spike, $P^{+}$, or one for which the postsynaptic neuron should remain silent, $P^{-}$.
+The threshold membrane voltage, $V_{\text{thr}}$, is a learned parameter independent of the synapses weights.
+The maximum voltage, $V(t_{\text{max}})$, is found from the neuron membrane voltage simulation,
+\begin{equation}
+	V(t) = \sum_{j=1}^{d} b(v_{j}(t)). 
+\end{equation}
+The neuron potential is the sum of $d$ non-linear dendrites (Figure~\ref{fig:constructive_neural_network_sp_nnld}) that each contribute,
+\begin{align}
+	b(v_{j}(t)) 	&= b \Big( \sum_{i=1}^{n} \Big[ w_{i,j} \sum_{t^{f}_{i} < t} \epsilon (t - t^{f}_{i}) \Big] \Big), \nonumber\\
+					&= \Big( \sum_{i=1}^{n} \Big[ w_{i,j} \sum_{t^{f}_{i} < t} \epsilon (t - t^{f}_{i}) \Big] \Big)^2 / k,
+\end{align}
+where dendrites sum signals from the $n$ input neurons that induce postsynaptic potential in the form of an alpha-function given as $ \epsilon (t-t^{f}) = V_{0} \cdot [ \exp (-[t-t^{f}]/ \tau) - \exp(-[t-t^{f}]/ \tau_{s})]$ and the constant $k$ is used to control the rate of dendrite voltage increase (a graphical depiction of an alpha function is provided in Section~\ref{ch:pnsfe:sec:synapse_and_postsynaptic_neuron_model}).
+
+The performance of the individual synapses is derived from the gradient-descent of the error.
+Taking the case of $P^{+}$,
+\begin{align}
+	\Delta w_{i,j} 	&= - \frac{\partial E}{\partial w_{i,j}} \nonumber\\
+						&= - \frac{\partial \big ( V_{\text{thr}} - \sum_{y=1}^{d} b(v_{y}(t_{\text{max}})) \big )}{ \partial w_{i,j} } \nonumber\\
+						&= \frac{ \partial b(v_{j}(t_{\text{max}})) }{ \partial w_{i,j} } \nonumber\\
+						&= \frac{ \partial ([\sum_{x=1}^{n} w_{x,j} \sum_{t^{f}_{x} < t_{\text{max}}} \epsilon (t_{\text{max}} - t^{f}_{x}) ]^2 / k ) }{ \partial w_{i,j} } \nonumber \\
+						&= \frac{ 2 \cdot [ \sum_{x=1}^{n} w_{x,j} \sum_{t^{f}_{x} < t_{\text{max}}} \epsilon (t_{\text{max}} - t^{f}_{x})] }{ k } \cdot  \sum_{t^{f}_{i} < t_{\text{max}}} \epsilon (t_{\text{max}} - t^{f}_{i}) \label{eq:structural_plasticity_correlation_gradient}
+\end{align}
+Note that the gradient has been simplified due to each synapse weight only influencing the voltage of the one dendrite and the final step is determined using the chain rule for derivatives.
+Given that the model only uses binary weights, $w_{i,j} \in \{0,1\}$, the change in weight, $\Delta w_{i,j}$, is instead interpreted as a correlation and used to determine the performance of the synapse,
+\begin{equation}
+	c_{i,j} = \sum_{\mathbf{x} \in X} \Delta w_{i,j},
+\end{equation}
+for the training set, $\mathbf{x} \in X$.
+The minimum correlation indicates the synapse with the worst performance; this synapse is selected for replacement.
+A random set of new synapses are proposed on the dendrite that has the synapse being removed. 
+The proposed synapses do not add voltage to the dendrite during the evaluation.
+The same correlation calculation is performed for these proposed synapses over the complete training data set.
+The proposed synapse with the highest correlation is selected to replace the worst performing synapse.
+
+In later developments for the structural plasticity algorithm \citep{Roy2016b, Roy2017} the synapse performance or correlation is calculated directly from the relative timing of presynaptic and postsynaptic spikes.
+%The correlation is calculated online using the difference in spike times of the presynaptic neuron and postsynaptic neuron.
+The change in correlation at presynaptic neuron spike times is 
+\begin{equation}
+	\Delta c_{i,j}(t_{j})	= - \epsilon (t_{j} - t_{i}),
+\end{equation}
+where $t_{j}$ is the spike time of presynaptic neuron $j$, $t_{i}$ is the nearest spike time ($t_{i} < t_{j}$) of postsynaptic neuron $i$, and $\epsilon(\cdot)$ is the alpha-function (also seen in Equation~\ref{eq:structural_plasticity_correlation_gradient}).
+The change in correlation has the opposite magnitude and relationship to relative spike times at postsynaptic neuron spike times,
+\begin{equation}
+	\Delta c_{i,j}(t_{i})	= \epsilon (t_{i} - t_{j}),
+\end{equation}
+giving a positive update when the postsynaptic neuron spikes shortly after a presynaptic neuron spike.
+This process for determining synapse performance has a strong resemblance to spike-timing-dependent plasticity, which can be implemented to produce positive weight changes when the postsynaptic neuron spikes shortly after the presynaptic neuron and negative weight changes when the presynaptic neuron spikes shortly after the postsynaptic neuron.
+
+The calculation of the correlation or performance of synapses is applied in a similar algorithm sequence.
+Calculations of the correlation are performed for each given pattern duration. 
+The worst performing synapse is selected for replacement and candidates for construction are randomly placed on the same dendrite.
+The calculation of correlation is repeated for the pattern and the best performing candidate is selected as the replacement.
+
+This approach to performing synaptic structural plasticity has some limitations.
+The need to repeat the presentation of the pattern requires storage of the incoming pattern.
+The cost of this additional storage and the re-simulation should be compared with the benefit of evaluating fewer candidate synapses.
+The training procedure supplies an input pattern duration and would require modification to be compatible with ongoing simulations that have unknown pattern durations.
+Lastly, this constructive algorithm does not change the number of neurons or the total number of synapses, so it is limited in its ability to function as a method to automatically select neural network structures.
+
+
+\subsection{Applications}
+
+The constructive spiking neural networks that perform STDC found in literature have been applied to a range of machine learning tasks.
+The refractoriness-based constructive algorithm \citep{Takita2005} was applied to reinforcement learning tasks, including the cart-pole balancing problem and a task of duelling mobile agents.
+The majority of the algorithms that perform STDC are related to the evolving spiking neural network and have been applied to a wide range of classification tasks \citep{Schliebs2013}.
+
+The early work on the eSNN \citep{Wysoski2006, Wysoski2008} applied the constructive algorithm to image-based face identification.
+The first experiment with face images reported \citep{Wysoski2006} used a database of multi-angle views from an earlier study of rank order coding \citep{Delorme2001}.
+Neuron construction was performed in the final neuron layer after two layers of non-adapting neurons processed images in steps modelling the on- and off-centre cells in the retina and the orientation-selective cells in the primary visual cortex.
+This work was extended \citep{Wysoski2010} to performing audio-visual identification of speakers from the VidTIMIT data set \citep{Sanderson2004}.
+Non-adaptive neuron layers were designed to perform pre-processing of data and extract features in the images and audio signals.
+
+The eSNN has also been implemented in combination with a neuron reservoir or liquid state machine to perform sign-language recognition \citep{Schliebs2011}.
+Evolving spatio-temporal data machines \citep{Kasabov2013, Kasabov2016} have been developed to employ an eSNN or deSNN with a neuron reservoir referred to as a NeuCube to perform analysis, detection and prediction of events in EEG data, fMRI data, and data sets from other fields including ecology.
+
+Developments related to the eSNN by other research groups \citep{Dora2016, Wang2017} have applied their constructive spiking neural networks to standard data sets from the UCI Machine Learning Repository \citep{Lichman2013}, including Iris, Breast Cancer (Wisconsin), Image Segmentation, Abalone, Pima Diabetes, Liver Disorders (BUPA), Ionosphere, Yeast, and EEG eyeState.
+
+A motivation of the development of the structural synaptic plasticity algorithms with binary synapses was the low resolution of synapses improving the applicability in neuromorphic hardware \citep{Roy2016a, Roy2016b, Roy2017}.
+These algorithms have been primarily demonstrated in the classification of abstract spike patterns, that is, the spike patterns are randomly generated and not associated with sensory input or real-world datasets.
+
+The offline structural plasticity algorithm \citep{Roy2016a} was first applied to two supervised classification tasks reproduced from an earlier neuron learning model referred to as the tempotron \citep{Gutig2006}.
+The first task was the supervised learning of patterns of random spike latencies for a neuron to give an associated positive-response (spike) or negative-response (no spike).
+Patterns in the generated data set had each presynaptic neuron produce a single spike at a random time (uniform distribution) in the input sample duration.
+The second task was the supervised learning of pairwise synchrony in patterns.
+Input neurons were grouped into pairs that fire synchronous spikes; these pairs were different for positive-response patterns and negative-response patterns.
+Although the pairs were synchronised, the timing of the pair of spikes was randomised.
+The final experiment \citep{Roy2016a} applied the offline structural plasticity algorithm to classification of signals from a tactile sensor array contacted by two spheres of different sizes.
+
+%The neuron trained with structural synaptic plasticity achieved similar performance to the tempotron without quantisation: respective accuracies of $96.54\%$ and $97.06\%$ were reported.
+
+The first application of the online spike-timing-dependent structural synaptic plasticity algorithm \citep{Roy2016b} was in the training of a liquid state machine applied to classification of abstract input spike patterns.
+This online algorithm was then applied to the case of neurons with non-linear dendrites for unsupervised detection of random spike patterns \citep{Roy2017}.
+The unsupervised learning task was inspired by a demonstration of STDP with lateral inhibition producing competitive pattern detection \citep{Masquelier2008b}.
+Structural plasticity was applied to multiple neurons with non-linear dendrites with lateral inhibition and were trained on simulations with 2 patterns, 4 patterns, and 6 patterns of \SI{0.5}{\second} duration.
+% simulations with the lateral inhibition time constant modified to control the number of spikes within each \SI{0.5}{\second} pattern. 
+
+Earlier studies of STDP \citep{Masquelier2008a, Masquelier2008b} demonstrated the capability of the learning model to achieve detection of abstract spike patterns.
+The stochastically generated repeating spike patterns were produced to provide a challenging learning environment resembling the activity in a biological neural network. 
+The ability of a learning model or constructive algorithm to detect randomly generated spike patterns may be adapted to learning tasks where spike patterns are generated from models of sensory input or data values.
+
+
+\section{Research Frontiers, Limitations and Gaps}
+\label{ch:raaol:research_frontier_and_gaps}
+
+The frontier of research in constructive neural networks could be described as an exploration of a space of designs.
+This chapter has proposed a set of constructive algorithm components and processes (Section~\ref{ch:raaol:sec:constructive_neural_network_theory}):
+\begin{itemize}
+	\item Parameter calculation processes
+	\item Performance evaluation processes and conditions
+	\item Algorithm sequences and ANN integration
+\end{itemize}
+Each of these aspects of the constructive neural network design could be the subject of focused research and development.
+This thesis aims to contribute to the theory of constructive neural networks generally and also contribute to the study of specific constructive algorithm components and processes.
+
+The literature review has focused on spike-timing-dependent construction, proposed as a class of constructive algorithm that has neuron spike timing taken as an input parameter or an event controlling the algorithm flow.
+The space of designs in STDC is narrower; however, the limited number of constructive algorithms in the literature leaves this space largely unexplored.
+
+The algorithms for STDC found in literature and reviewed were applied to machine learning tasks.
+Despite the incorporation of spiking neuron models, the applicability of these constructive spiking neural networks to simulating biological neural networks in neuroscience was not discussed in the prior literature.
+A reason for this may be the intuitive implausibility of neurons and synapses being instantaneously created or removed from a biological neural network.
+Other incompatibilities and limitations may arise from specific features and components of constructive algorithms.
+Reviewed literature does not address the compatibility of constructive algorithm processes with other network models and simulation procedures \citep{Izhikevich2004, Brette2007}.
+
+The majority of the STDC algorithms reviewed are related to the evolving spiking neural network \citep{Wysoski2010}.
+Although the overall design of the eSNN and related constructive algorithms has been successfully applied to a range of classification tasks, the standard eSNN algorithm has limited compatibility with continuous streams of input.
+The parameter and performance calculations require a reference or start time.
+A start time has typically been provided with the spiking neural network simulation restarted for each separate input data sample.
+Spiking neural network simulations in neuroscience and machine learning tasks may require continuous input to capture different timescales of activity and concealed patterns.
+
+Processes of the simple refractoriness-based construction \citep{Takita2005} produce neurons based on recent input activity and are applicable to continuous input streams.
+These constructive algorithm processes have not been investigated outside of the context of the reinforcement learning applications of the original constructive spiking neural network.
+
+Two algorithms for STDC reviewed incorporated synaptic plasticity \citep{Kasabov2013, Wang2014}; however, both of these constructive spiking neural networks depart from the original models of biological synaptic plasticity.
+There is a wide variety of models of synaptic plasticity \citep{Morrison2008, Graupner2012} and learning rules for spiking neurons \citep{Ponulak2010} that have yet to be investigated for application in constructive spiking neural networks.
+Given that constructive spiking neural networks have not been developed as simulations in neuroscience, the potential for constructive spiking neural networks to be developed as simulations to study neuroplasticity has not been explored.
+
+A challenge that appeared to be largely ignored in STDC literature is the possibility of the input being pure noise.
+Continuous input may include periods of activity where there are no features or patterns to be learned.
+A training data set that is not well processed may also have examples that do not contain the desired features or patterns. 
+A constructive algorithm that creates a new neuron for each input sample, such as eSNN variants, may produce many extraneous neurons or connections.
+Past algorithms that perform STDC have not included features to address these conditions nor has their performance been studied with pure input noise.
+
+This thesis develops theory and constructive algorithm processes to treat the limitations and gaps identified.
+The contributions of this thesis to address these limitations and gaps include:
+\begin{enumerate}
+	\item A design methodology for constructive neural networks suitable for the incremental development and analysis of constructive algorithms.
+	\item Theory for the development of constructive algorithms that are compatible with simulations of biological neural networks.
+	\item Development of constructive algorithm processes:
+	\begin{enumerate}
+		\item Compatible with continuous spiking neural network simulations.
+		\item Compatible with simulated studies that include STDP models.
+		\item Compatible with highly noisy conditions and periods of pure noise.
+		\item To reduce and remove extraneous constructed neurons.
+	\end{enumerate}
+	\item Study of the behaviour, learning performance, and compatibility of constructive algorithms in simulations of STDP.
+\end{enumerate}
+
+This chapter has proposed a set of definitions of constructive neural network components.
+Chapter~\ref{ch:simulation_expansion_and_stdp_estimation} develops an interpretation of neuron construction and pruning and principles for algorithms compatible with simulated spiking neural networks in neuroscience.
+From these conceptual developments, base constructive algorithm components are incrementally developed, starting with parameter calculation processes based on standard models of STDP.
+Chapter~\ref{ch:validation_of_stdp_estimation} investigates the performance of the parameter calculation processes under a range of presynaptic activity conditions.
+Chapter~\ref{ch:proxy_neuron_simulation_for_expansion} develops performance evaluation processes based on the prediction of postsynaptic neuron spikes using a proxy neuron.
+
+Chapter~\ref{ch:hidden_spike_pattern_detection} combines developed parameter calculation and performance evaluation processes into a basic constructive algorithm that is implemented in a simulation of STDP tuning neurons to detect patterns concealed in high levels of noise.
+Chapter~\ref{ch:simulation_expansion_for_multiple_spike_patterns} further develops the constructive algorithm: synapse weight calculations based on predictions of STDP-convergence are investigated and processes for neuron pruning are developed. 
+The constructive algorithm is applied to simulations with multiple hidden spike patterns and demonstrates successful one-shot detection of concealed spike patterns and capabilities for continual learning.
+
+
+
+% ---------------------------------------------------------------------------
+%: ----------------------- end of thesis sub-document ------------------------
+% ---------------------------------------------------------------------------
+

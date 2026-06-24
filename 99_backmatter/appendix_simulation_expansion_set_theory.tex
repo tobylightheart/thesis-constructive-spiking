@@ -1,0 +1,264 @@
+
+% this file is called up by thesis.tex
+% content in this file will be fed into the main document
+
+
+%: ----------------------- name of appendix  -------------------------
+%\appendix
+\chapter{Network Sets and Expansion}
+\label{appendix:simulation_expansion_set_theory}
+
+%: ----------------------- paths to graphics ------------------------
+
+% change according to folder and file names
+\graphicspath{{99_backmatter/figures/}}
+%\graphicspath{4/figures/}
+%\ifpdf
+%    \graphicspath{{X/figures/PNG/}{X/figures/PDF/}{X/figures/}}
+%\else
+%    \graphicspath{{X/figures/EPS/}{X/figures/}}
+%\fi
+
+%: ----------------------- contents from here ------------------------
+
+This thesis has introduced the concepts of simulation expansion and contraction based on definitions of the sets of neurons and synapses that are simulated, surrounding and in memory (Chapter~\ref{ch:simulation_expansion_and_stdp_estimation}).
+This appendix provides set notation to describe the relationship between these sets of neurons and synapses and extends the concept of simulation expansion and contraction with a network stored in memory.
+
+\section{Neuron Sets: Simulated, Surrounding and Memory}
+
+The simulated neurons and synapses, $N_{\text{sim}}$ and $S_{\text{sim}}$, are assumed to be subsets of a larger neural system with neurons $N$ and synapses $S$.
+The sets of surrounding neurons and synapses, $N_{\text{sur}}$ and $S_{\text{sur}}$, are the neurons in the larger neural system that are not simulated.
+A graphical representation of the relationships between the simulated and surrounding sets of neurons and synapses is presented in Figure~\ref{fig:ann_in_large_neural_system}.
+
+The relationship between these sets can be represented with the relative complement ($\setminus$) of the neural system and the simulated sets, 
+\begin{align}
+	N_{\text{sur}} &= N \setminus N_{\text{sim}} = N^{\complement}_{\text{sim}} \text{, and} 	\label{ch:sease:eq:surrounding_neuron_set} \nonumber \\
+	S_{\text{sur}} &= S \setminus S_{\text{sim}} = S^{\complement}_{\text{sim}}.
+\end{align}
+%In Equation~\ref{ch:sease:eq:surrounding_neuron_set} the result is the elements of the set $N$ not in $N_{\text{sim}}$.
+Equivalently, the sets of all neurons and all synapses in the neural system are the union ($\cup$) of the set of simulated neurons and surrounding neurons,
+\begin{align}
+	N &= N_{\text{sim}} \cup N_{\text{sur}} \text{, and} \nonumber \\
+	S &= S_{\text{sim}} \cup S_{\text{sur}}.
+\end{align}
+
+Note that the sets of simulated neurons and simulated synapses and the sets of surrounding neurons and surrounding synapses are by definition disjoint (they have no shared members).
+In set notation this may be represented as,
+\begin{align}
+	N_{\text{sim}} \cap N_{\text{sur}} &= \varnothing \text{, and} \nonumber\\
+	S_{\text{sim}} \cap S_{\text{sur}} &= \varnothing,
+\end{align}
+where $\varnothing$ denotes the empty set (no members).
+
+%The simulated set of neurons may be assumed to interact with surrounding neurons; however, surrounding neurons are not not simulated, by definition.
+%Neurons that are not simulated do not produce or respond to signals, so synapses to or from these neurons also do not need to be simulated.
+%
+%% figure of simulated and surrounding neural network
+%\begin{figure}
+%\centering
+%%\includegraphics{simulated_surrounding_sets_rev01.pdf}
+%\caption{Diagram of the relationship between simulated and surrounding sets of neurons and synapses. Spikes from simulated neurons ($N_{\text{sim}}$) are transmitted through simulated synapses ($S_{\text{sim}}$). Surrounding neurons ($N_{\text{sur}}$) must become simulated neurons to transmit or receive signals; therefore, the simulation of synapses to or from surrounding neurons is not required. Surrounding synapses ($S_{\text{sur}}$) can exist between surrounding neurons. Synapses between simulated neurons should only be in the surrounding set if they have have low or zero weight or otherwise have an insignificant effect on neuron activity. }
+%\label{fig:simulated_surrounding_sets}
+%\end{figure}
+
+
+\section{Expansion, Construction, Contraction and Pruning}
+
+Constructive algorithms reported in literature are often not accompanied by a detailed implementation in program code; however, the construction and pruning of neurons and synapses from an ANN can often be assumed to coincide with the creation or deletion of neurons and synapses from the computer memory.
+The construction of neurons and synapses has been defined as the addition of these components to the computer memory.
+In set notation this may be represented as the addition of a neuron or synapse to the memory sets,
+\begin{align}
+	N_{\text{mem}} & \gets N_{\text{mem}} \cup n, \\
+	S_{\text{mem}} & \gets S_{\text{mem}} \cup s.
+\end{align}
+Pruning of neurons and synapses has been defined as the removal of these components from the computer memory.
+In set notation this may be represented as the removal of a neuron or synapse with the memory sets,
+\begin{align}
+	N_{\text{mem}} & \gets N_{\text{mem}} \setminus n, \\
+	S_{\text{mem}} & \gets S_{\text{mem}} \setminus s.
+\end{align}
+
+Expansion of a neural network simulation has been defined as a transfer of neurons and synapses from the sets of surrounding neurons and synapses, $N_{\text{sur}}$ and $S_{\text{sur}}$, to the sets of simulated neurons and synapses, $N_{\text{sim}}$ and $S_{\text{sim}}$.
+In set notation, the expansion of the set of simulated neurons $N_{\text{sim}}$ to include neuron $n \in N_{\text{sur}}$ can be represented as two set operations:
+\begin{align}
+	N_{\text{sim}} &\gets N_{\text{sim}} \cup n \text{, then } \nonumber\\
+	N_{\text{sur}} &\gets N_{\text{sur}} \setminus n.
+\end{align}
+Similarly for synapses, the expansion of the set of simulated synapses $S_{\text{sim}}$ to include synapse $s \in S_{\text{sur}}$ can be represented as two set operations:
+\begin{align}
+	S_{\text{sim}} &\gets S_{\text{sim}} \cup s \text{, then } \nonumber\\
+	S_{\text{sur}} &\gets S_{\text{sur}} \setminus s.
+\end{align}
+%These operations are related to neural network construction: the operations add a neuron or synapse to an ANN. 
+%Constructive algorithms typically assume that neurons and synapses do not exist before they are added to the network; however, biological neural networks cannot instantaneously create neurons and synapses.
+%Developing constructive algorithms that can be interpreted beginning to simulate neurons and synapses that were in the surrounding network may result in constructive algorithms that are compatible with simulations of biological neural networks.
+
+
+Similar to expansion, contraction of a neural network simulation has been defined as a transfer of neurons and synapses from the simulated neuron and synapse sets, $N_{\text{sim}}$ and $S_{\text{sim}}$, to the surrounding neuron and synapse sets, $N_{\text{sur}}$ and $S_{\text{sur}}$.
+In set notation, the contraction of the set of simulated neurons $N_{\text{sim}}$ to remove neuron $n \in N_{\text{sim}}$ can be defined as two set operations:
+\begin{align}
+	N_{\text{sur}} &\gets N_{\text{sur}} \cup  n \text{, then } \nonumber\\
+	N_{\text{sim}} &\gets N_{\text{sim}} \setminus n.
+\end{align}
+Similarly for synapses, the contraction of the set of simulated synapses $S_{\text{sim}}$ to remove synapse $s \in S_{\text{sim}}$ can be defined as two set operations:
+\begin{align}
+	S_{\text{sur}} &\gets S_{\text{sur}} \cup  n \text{, then } \nonumber\\ 
+	S_{\text{sim}} &\gets S_{\text{sim}} \setminus s.
+\end{align}
+%These operations are related to neural network pruning: the operations remove a neuron or synapse from an ANN.
+%Pruning algorithms typically assume that a neuron or synapse not longer exists after being removed.
+%Similar to construction, biological neural networks cannot instantaneously destroy neurons and synapses.
+%Developing pruning algorithms that can be interpreted as ceasing to simulate neurons and synapses that remain in the surrounding network may result in pruning algorithms that are compatible with simulations of biological neural networks.
+
+
+
+%, or this exchange could be with a hypothetical surrounding network and be implemented as a constructive process that adds neurons and synapses.
+
+%This interpretation of the process of adding neurons and synapses to a simulation may potentially be performed and not violate the biological plausibility of the simulation.
+%The large surrounding network and mature network assumptions provide additional biologically plausible conditions that may be formalised as processes for calculating parameter values of constructed neurons and synapses.
+
+
+\section{Hypothetical Neurons and Memory}
+
+An algorithm designed to perform simulation expansion and contraction assumes that the neurons and synapses exist before and after the transfer between the simulated and surrounding network.
+This assumption does not require that surrounding neurons and synapses exist in computer memory; it may be satisfied with a hypothetical surrounding network.
+The concepts of simulation expansion and neuron construction overlap when the surrounding network is hypothetical and not in the computer memory.
+
+Algorithms that perform simulation expansion and contraction with a hypothetical surrounding network may be implemented to create and delete neurons and synapses from memory.
+Simulation expansion and contraction can also be performed with a surrounding network that is stored in the computer memory.
+The transfer of neurons to the simulated network performed by these algorithms may be implemented as a process of selecting neurons and synapses in memory to simulate.
+
+The difference in algorithms that select neurons in memory and those that create neurons in memory can be described in set theory notation and presented graphically in Figure~\ref{fig:simulation_in_memory}.
+In summary, an algorithm that performs simulation expansion and construction through the selection of neurons and synapses in memory can have the set of all neurons equivalent to the set of neurons in memory, $N = N_{\text{mem}}$ (and for synapses, $S = S_{\text{mem}}$).
+
+An algorithm that has a hypothetical surrounding network may have the sets of simulated neurons and synapses equivalent to the sets in memory, $N_{\text{sim}} = N_{\text{mem}}$ and $S_{\text{sim}} = S_{\text{mem}}$.
+Then the surrounding neurons and synapses are those not in memory, $N_{\text{sur}} = N^{\complement}_{\text{mem}}$ and $S_{\text{sur}} = S^{\complement}_{\text{mem}}$.
+
+%figure for simulation expansion
+\begin{figure}[!t]
+\centering
+\includegraphics{simulation_in_memory.pdf}
+\caption{Graphical representations of simulation expansion and contraction as a process of selecting neurons stored in memory (left) and creating or deleting neurons in memory with an assumed surrounding network (right).}
+\label{fig:simulation_in_memory}
+\end{figure} 
+
+It is also possible a neural network could operate with simulation expansion algorithms that perform both processes: the selection of neurons in memory to simulate, and the creation and deletion of neurons in memory. 
+%In this circumstance, the set of neurons in memory is now a subset of the set of all neurons, $N_{\text{mem}} \subset N$.
+The sets of surrounding neurons and synapses remain, by definition, the respective complements of the simulated neurons ($N_{\text{sur}} = N^{\complement}_{\text{sim}}$) and simulated synapses ($S_{\text{sur}} = S^{\complement}_{\text{sim}}$).
+However, now the surrounding sets include hypothetical neurons and synapses and a selection of the sets of neurons and synapses in memory.
+
+There is potential for future research in the development of algorithms that dynamically select simulated sets of neurons and synapses from those stored in memory. %, that is, 
+Algorithms can efficiently predict which neurons in the memory are important to update may produce significant reductions in computational cost of large neural networks simulations.
+This could allow very large neural networks to be implemented on fewer and lower-powered computer processors.
+
+
+
+
+%This thesis, however, focuses on the development of constructive algorithms that create new neurons and synapses, which have the distinct advantages discussed previously.
+
+%Constructive algorithms often have the implicit assumption that neurons and synapses are created in memory at the time of construction.
+%In simulation expansion, the neurons and synapses are assumed to exist; however, the existence of surrounding neurons and synapses may be hypothetical rather than occupied the memory of the computer.
+%
+%Pruning algorithm often have the implicit assumption that neurons and synapses are removed from memory at the time of construction.
+%In simulation contraction the neuron or synapse are assumed to exist; however, the existence of the neuron or synapse may be hypothetical rather than an actual existence in the memory of the computer.
+%This exchange may keep the neurons and synapses in memory, but no longer update the variables of the removed components as part of the simulation.
+%Alternatively, the exchange could return the neurons and synapses to a hypothetical surrounding network and be implemented as a pruning processes that completely remove network components from memory.
+
+%Contraction may be performed in the event that a neuron and its synapses cease to have a functional role in the simulation, or to store the neuron and synapses momentarily to save computational resources, returning them to active simulation when needed.
+
+%This thesis focusses on the development of constructive algorithms for simulation expansion; however, the formalisations of this process that are developed are also applied to simulation contraction in Chapter~10 \ref{ch:competitive_spike_pattern_detection} (Simulation Expansion for Competitive Spike Pattern Detection).
+
+
+%\subsection{Proposed Definitions}
+%
+%Definitions of neural network construction, constructive algorithm, and constructive neural networks were proposed in Chapter~\ref{ch:review_and_analysis_of_literature}.
+%The definition proposed for a constructive algorithm is an algorithm that creates or modifies the structure of an ANN.
+%To make this definition more formal, the ANN is defined as the sets of neurons and synapses in memory, $N_{\text{mem}}$ and $S_{\text{mem}}$.
+%Therefore, definitions of construction and pruning may be proposed.
+%\begin{definition}
+%Construction is the process of adding a neuron, $n$, or synapse, $s$, to an ANN in computer memory:
+%\begin{align}
+%	N_{\text{mem}} &\gets N_{\text{mem}} \cup n \text{, and} \nonumber\\
+%	S_{\text{mem}} &\gets S_{\text{mem}} \cup s.
+%\end{align}
+%\end{definition}
+%\begin{definition}
+%Pruning the process of removing a neuron, $n$, or synapse, $s$, from an ANN in computer memory:
+%\begin{align}
+%	N_{\text{mem}} &\gets N_{\text{mem}} \setminus n \text{, and} \nonumber\\
+%	S_{\text{mem}} &\gets S_{\text{mem}} \setminus s.
+%\end{align}
+%\end{definition}
+%These definitions of construction and pruning may coincide with processes of simulation expansion and contraction but may also have important differences based on the sets of neurons and synapses affected.
+%
+%Simulation expansion and contraction is based on the premise that there are surrounding neurons and synapses that are not in the simulation, $N_{\text{sur}} = N \setminus N_{\text{sim}} \neq \varnothing$ and $S_{\text{sur}} = S \setminus S_{\text{sim}} \neq \varnothing$.
+%\begin{definition}
+%Expansion is any exchange of members to the sets of simulated neurons and synapses, $N_{\text{sim}}$ and $S_{\text{sim}}$, from the sets of surrounding neurons and synapses, $N_{\text{sur}}$ and $S_{\text{sur}}$.
+%\end{definition}
+%\begin{definition}
+%Contraction is any exchange of members from the sets of simulated neurons and synapses, $N_{\text{sim}}$ and $S_{\text{sim}}$, to the sets of surrounding neurons and synapses, $N_{\text{sur}}$ and $S_{\text{sur}}$.
+%\end{definition}
+%
+%The definitions of expansion and construction and the definitions of contraction and pruning coincide when the exchange of the neuron or synapse between the simulated and surrounding sets is implemented as the creation or deletion of the component in memory.
+%This is necessarily the case when the sets of simulated neurons and synapses are held equivalent to the sets of neurons and synapses in memory, $N_{\text{sim}} = N_{\text{mem}}$ and $S_{\text{sim}} = S_{\text{mem}}$.
+%Therefore, an exchange with the sets of surrounding neurons and synapses requires the creation or deletion of the neurons and synapses in memory. 
+%
+%Assuming the existence of surrounding neurons and synapses that are not simulated and do not exist in memory may appear to be an unimportant trick of interpretation; however, this interpretation can have significant consequences for the design and performance of constructive algorithms.
+%Approaching network construction or pruning as though it were the exchange of neurons and synapses between simulated and surrounding sets may result in constructive algorithms that do not introduce biologically implausible behaviour.
+%
+%Algorithms that perform simulation expansion through the construction of neurons and synapses could be referred to as a constructive expansion algorithm.
+%To simplify explanations in this thesis, when the context is clear these algorithms will simply be referred to as constructive algorithms.
+%A range of assumptions and principles for the development of these algorithms will now be proposed.
+
+
+%When some or all of the surrounding neurons and synapses are in memory, then simulation expansion and contraction may be implemented as a selection of neurons and synapses in memory to include in the simulated sets. 
+%In this case simulation expansion and contraction does not result in the creation or deletion of neurons or synapses in memory and does not qualify as network construction or pruning.
+
+%when all neurons and synapses that are not simulated are all stored in memory ($N_{\text{sur}} \subset N_{\text{mem}}$), are assumed to exist and not in memory ($N_{\text{sur}} = N^{\complement}_{\text{mem}}$), or are both stored in memory and assumed to exist.
+
+
+%The sets of simulated neurons and synapses may be subsets of the sets of neurons and synapses in memory, $N_{\text{sim}} \subseteq N_{\text{mem}}$ and $S_{\text{sim}} \subseteq S_{\text{mem}}$.
+%The sets of surrounding neurons and synapses include (but is not limited to) all neurons and synapses that are in memory but are not simulated, $N_{\text{sur}} \supseteq \{ N_{\text{mem}} \setminus N_{\text{sim}} \}$ and $S_{\text{sur}} \supseteq \{ S_{\text{mem}} \setminus S_{\text{sim}} \}$.
+%Therefore, under the proposed definitions simulations expansion and neural network construction both apply if a new neuron or synapses is created in memory and added to the simulation.
+%Simulation contraction and neural network pruning both apply if the neuron or synapses is removed from the simulation and removed from memory.
+%It is possible to perform simulation expansion without construction if the neuron added to the simulation was already stored in memory.
+%Construction without simulation expansion occurs if the new neuron or synapse is added to memory but is not simulated (that is, the new neuron or synapses is in the surrounding network).
+%Similar disjunctions are possible for simulation contraction and pruning.
+
+
+%If biological plausibility is not a concern, as may be the case in a machine learning application, it may be informative to consider the set of simulated neurons within an infinitely large neural network that contains all possible arrangements of connections and properties.
+%Neural network construction can then be interpreted as a matter of determining what surrounding neurons and synapses would improve the performance of the network if simulated.
+%This assumption could be referred to as the \textit{infinite surrounding network assumption}.
+%This concept may be of philosophical and practical value, however, the focus of this thesis is restricted to constructive algorithms with biologically plausible products and effects.
+
+%
+%\subsection{Algorithm Components}
+%
+%The theory developed in Chapter~\ref{ch:review_and_analysis_of_literature} proposed standard processes of a constructive algorithm: processes for evaluating performance and processes for calculating parameters.
+%
+%Algorithms for simulation expansion may involve construction or the selection of  neurons and synapses that are present in memory, in which case these neurons and synapses will have parameter values.
+%The algorithm will require performance evaluation processes to determine which neurons and synapses to simulate.
+%In the case of a constructive expansion algorithm, new neurons and synapses are created in memory.
+%This requires processes to calculate parameters for new components in addition to the processes to evaluate the performance and trigger construction.
+%
+%Neurons and synapses with parameters that may plausibly exist in the surrounding network can be calculated from the large surrounding network and mature network assumptions and the principle of plausible effects.
+%Following the calculation biologically plausible parameters for a neuron and synapses, these can be added to the network (performing constructive expansion).
+%A standard neuron model feature and set of parameters that require calculation in constructive algorithms is the weights of synapses.
+%The next section develops processes for calculating synapse weights for new neurons from these assumptions.
+%
+%
+%
+%%figure for presynaptic and postsynaptic neurons.
+%\begin{figure}
+%\centering
+%%\includegraphics{simulate_pre_expand_post}
+%\caption{The layers of an ANN can be considered pairs of presynaptic and postsynaptic neuron sets with construction (expansion) occurring in postsynaptic sets for detection tasks. For example, neurons in the presynaptic set $J_{1}$ have connections to the common set of postsynaptic neurons $I_{1}$. The postsynaptic neuron set has members that are simulated, $I_{\text{sim}}$ (not labelled), and members that are not simulated $N_{\text{sur}}$. Neurons could be added to any postsynaptic neuron set ($1,2, \dots, L$) from $N_{\text{sur}}$.}
+%\label{fig:simulate_pre_expand_post}
+%\end{figure}
+
+
+
+
+% ---------------------------------------------------------------------------
+%: ----------------------- end of thesis sub-document ------------------------
+% ---------------------------------------------------------------------------

@@ -1,0 +1,2 @@
+%% init_weight_records_STDP_multiplicative_continuous_estimation.m
+w_IJ_c_multiplicative_STDP_continuous = w_0*ones(w_IJ_c_dim);

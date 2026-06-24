@@ -1,0 +1,846 @@
+% this file is called up by thesis.tex
+% content in this file will be fed into the main document
+
+%: ----------------------- name of chapter  -------------------------
+\chapter{\chaptertitle{7}} % top level followed by section, subsection
+\label{ch:simulation_expansion_for_multiple_spike_patterns}
+
+%: ----------------------- paths to graphics ------------------------
+
+% change according to folder and file names
+\graphicspath{{07_competitive_spike_pattern/figures/}}
+
+%\ifpdf
+%    \graphicspath{{07_competitive_spike_pattern/figures/PNG/}{07_competitive_spike_pattern/figures/PDF/}{07_competitive_spike_pattern/figures/}}
+%\else
+%    \graphicspath{{07_competitive_spike_pattern/figures/EPS/}{07_competitive_spike_pattern/figures/}}
+%\fi
+
+%----------------------- contents from here ------------------------
+
+
+This chapter presents additional constructive algorithm developments and analysis in a task of detecting multiple spike patterns concealed within noise.
+A study of STDP and lateral inhibition producing competitive detection of multiple hidden spike patterns is reproduced from past literature \citep{Masquelier2008b}.
+This past study is extended to a task of learning new sets of hidden spike patterns introduced during operation.
+Findings from Chapter~\ref{ch:hidden_spike_pattern_detection} are incorporated into a process for synapse weight calculations that approximates the convergence of STDP.
+Simulation conditions result in a high rate of neuron construction; therefore, methods for controlling proxy neuron spikes are investigated. 
+Methods for cancelling neuron construction and pruning neurons are also investigated for controlling the size of the simulated neural network.
+
+All constructive algorithm processes are developed to be compatible with the interpretation of neuron construction and pruning as simulation expansion and contraction (Chapter~\ref{ch:simulation_expansion_and_stdp_estimation}).
+The resulting constructive algorithm performs reliable one-shot detection of hidden spike patterns for the given conditions.
+In simulations with dense repetition of spike patterns, construction is effectively limited by the inhibition of the proxy neuron and the cancellation of neuron construction.
+The performance of the constructive algorithm assuming synapse weight convergence indicates a potential for further application in computational studies of neuroscience and in machine learning.
+
+
+\section{Background}
+
+A past study \citep{Masquelier2008b} demonstrated the learning capabilities of additive STDP with multiple postsynaptic neurons and lateral inhibition (Figure~\ref{fig:cspd_network_architecture}) in the competitive detection of multiple spike patterns concealed in background activity (Figure~\ref{fig:cspd_example_simulation_activity}). 
+This study reproduced and extended the models used in the earlier study of STDP tuning a postsynaptic neuron to detect the start of a single repeating hidden spike pattern \citep{Masquelier2008a}.
+The inclusion of lateral inhibitory connections between postsynaptic neurons produced competition between neurons in tuning to spike patterns, resulting in postsynaptic neurons tuning to selectively respond to one part of one of the repeating patterns.
+Postsynaptic neurons that tune to the same pattern compete and settle into a spike order with a low variation in spike latency.
+In $100$ simulations of nine neurons and three hidden patterns, $63.4\%$  of the simulated postsynaptic neurons achieved the given success criteria \citep{Masquelier2008b}.
+Neurons that failed to tune to a pattern were reported to become inactive.
+
+
+\begin{figure}
+\centering
+\includegraphics{fig_cspd_network_architecture_20180612.pdf}
+\caption{Neural network structure with lateral inhibition. Simulations of competitive spike pattern detection without construction are performed for a network with $|J|=2000$ presynaptic neurons and $|I|=9$ postsynaptic neurons. The postsynaptic layer has lateral inhibitory connections (shown in grey).}
+\label{fig:cspd_network_architecture}
+\end{figure}
+
+%figure: simulated presynaptic spike times, pattern spikes, whole network 10ms average rate and individual neuron rates
+\begin{figure}
+  \centering
+	%\vspace{0.8cm}
+  \includegraphics{fig_cspd_example_poisson_activity.pdf}\vspace{0.2cm}
+  \includegraphics{fig_cspd_spike_latency.pdf}
+  \caption{Example of presynaptic neuron and postsynaptic neuron activity in a reproduced simulation of competitive spike pattern detection \citep{Masquelier2008b}. A: The spike times of 100 presynaptic neurons over \SI{0.5}{\second} with spikes the three repeating hidden patterns overlaid with a $\times$, $\scriptstyle \mathbin{\blacklozenge}$, or $+$. B: The spike rate of each of the 100 neurons in this \SI{0.5}{\second} time window. C: The average spike rate of all 2000 presynaptic neurons in \SI{10}{\milli\second} time-bins. D--F: Spike latencies of three postsynaptic neurons tuned to the same \SI{50}{\milli\second} spike pattern (\SI{0}{\milli\second} indicates a false positive).}
+  \label{fig:cspd_example_simulation_activity}
+\end{figure}
+
+
+Details of the simulation and models are provided in the publications of the past studies \citep{Masquelier2008a, Masquelier2008b}.
+This thesis has presented reproductions of these models and simulations with details provided in Chapters~\ref{ch:proxy_neuron_simulation_for_expansion} and \ref{ch:hidden_spike_pattern_detection}.
+To avoid redundancy, the descriptions of models and simulation processes presented in this chapter focus on the differences from those implemented in earlier chapters of this thesis.
+
+
+\section{Aims}
+
+The primary aim of the developments and investigation presented in this chapter is the demonstration of neuron construction and pruning that is compatible with a computer simulation of biological learning (STDP) in a neural network with lateral inhibition.
+To achieve this aim the constructive algorithm is developed according to the principles of simulation expansion and contraction (Chapter~\ref{ch:simulation_expansion_and_stdp_estimation}), and the behaviour of constructed neurons is examined and compared with the results of non-constructive simulations.
+Success will be demonstrated in the event that the constructed neurons present similar behaviour to neurons tuned through STDP in non-constructive simulations.
+The evaluation of behaviour will include some qualitative examination of the activity of constructed neurons; quantitative analyses will focus on criteria for spike pattern detection capabilities provided by the authors of the past studies of STDP \citep{Masquelier2008a, Masquelier2008b}.
+
+Benefits of neuron construction that have been proposed in the course of this thesis include: 1) the automatic selection of the neural network size and 2) the potential to adapt the neural network size during the simulation or operation in response to changing conditions.
+The study presented in this chapter aims to demonstrate these capabilities in the competitive spike pattern detection task.
+The conditions of the original simulation are suitable for evaluating the algorithm performance for the automatic selection of the neural network size.
+A second set of simulations is conducted with conditions extended to periodically introduce new sets of spike patterns.
+This allows further evaluation of the algorithm performance in the adaptation of the neural network size in response to changing conditions.
+
+Achieving the listed aims requires modification of the proxy neuron spike-triggered constructive algorithm presented in Chapter~\ref{ch:proxy_neuron_simulation_for_expansion}.
+In this chapter, additional novel constructive algorithm processes are developed and tested: 1) processes for synapse weight calculation; and 2) processes for evaluating the neuron and simulation performance to cancel neuron construction and trigger neuron pruning. 
+
+The processes for synapse weight calculation are developed from the observations of synapse weight convergence presented in the previous chapter (\chaptertitle{6}):
+\begin{enumerate}
+	\item STDP causes the synapse weights of successful neurons converge toward bimodal distributions.
+	\item STDP lowers the total input weight to reject background activity ($950$ decreases to the range $[353.5, 378.9]$ for a threshold of $550$).
+	\item Postsynaptic neurons can respond to combinations of active presynaptic neurons in spike patterns in less than \SI{10}{\milli\second}.
+\end{enumerate}
+The aim of synapse weight calculations is to create neurons that are immediately selective to an observed spike pattern and meet past criteria for learning success.
+
+Processes for evaluating neuron and simulation performance are developed to control the size of the neural network simulation.
+Simulation conditions with consistently high average presynaptic activity were intentionally designed to create challenging conditions for the detection of the repeating spike patterns.
+The constructive algorithm uses proxy neuron spikes to predict postsynaptic spike times and trigger neuron construction.
+Lateral inhibition mechanisms are proposed and studied to limit proxy neuron spikes and neuron construction.
+A process of evaluating the activity of new postsynaptic neurons is proposed and studied for removing ineffective neurons.
+The aim of developing these performance evaluation processes is to minimise the number of inactive and redundant neurons that are constructed and remain in the simulation.
+
+
+\section{Models and Simulation}
+\label{ch:cspd:sec:models_and_simulation}
+
+Simulation models have been reproduced from the descriptions provided in the past studies of additive STDP tuning neurons to detect hidden spike patterns \citep{Masquelier2008a, Masquelier2008b}.
+Most features of these models have been implemented in studies presented in earlier chapters of this thesis.
+To reduce redundancy, references are made to the relevant sections of the previous chapters.
+This section focuses on new features and differences in the models and simulations presented in this chapter.
+
+The generation of presynaptic neuron activity extends the process for simulations with a single repeating hidden spike pattern, described in Section~\ref{ch:hspd:sec:models_and_simulation}.
+The changes in input neuron activity generation can be summarised as 1) input activity is generated in \SI{225}{\second} batches rather than \SI{150}{\second} batches and 2) multiple patterns are copied and repeated.
+Each \SI{225}{\second} batch of input activity is divided into \SI{0.05}{\second} segments, giving a total of $4500$ segments.
+Two cases of multiple spike patterns and repetition are examined:
+\begin{enumerate}
+	\item Three \SI{0.05}{\second} spike patterns are repeated ($p=3$), and the total number of repetitions of each pattern is $1/3 \times 1/p \times 4500 = 750$. This results in two thirds of the \SI{0.05}{\second} segments containing stochastic activity without a pattern repetition. A single \SI{225}{\second} batch of activity is generated and then repeated two times for a total simulation time of \SI{675}{\second}.
+	\item Four \SI{0.05}{\second} spike patterns are repeated ($p=4$), and the total number of repetitions of each pattern is $1/p \times 4500 = 1125$. This results in all \SI{0.05}{\second} segments containing a pattern repetition. Three different \SI{225}{\second} batches of presynaptic activity are generated and simulated sequentially (totalling \SI{675}{\second}) to introduce new sets of repeating spike patterns.
+\end{enumerate} 
+Time segments are randomly selected to include repetitions of patterns, without allowing the same pattern to occur two times in a row or two different patterns to occur simultaneously.
+
+A set of $1000$ presynaptic neurons is selected at random as the pattern neurons for each repeating pattern.
+Distinct \SI{0.05}{\second} segments are selected at random from the initial stochastic activity to be the bases of the repeating patterns.
+The spike times of the pattern neurons in the base activity segments are then copied to replace the pattern neuron activity in the selected segments for pattern repetitions.
+As in the previous chapter, individual presynaptic neuron spike times are copied with zero-mean, \SI{1}{\milli\second}-standard deviation Gaussian noise.
+
+After the selection and copying of pattern repetitions an additional \SI{10}{\hertz} Poisson activity is generated for each neuron as additional spike noise.
+An average spike rate of the complete spike trains was reported to be approximately \SI{64}{\hertz} in the original study and this overall spike rate was found in the reproduced presynaptic spike trains.
+
+
+The majority of the model features for synaptic transmission and postsynaptic neuron activity are unchanged; however, changes have been incorporated to match the past study of STDP producing competitive spike pattern detection \citep{Masquelier2008b}.
+The unchanged features are communicated in the previous chapters (see Section~\ref{ch:pnsfe:sec:synapse_and_postsynaptic_neuron_model}).
+The changes to the models can be summarised: 1) an increase in the refractory period after a spike to \SI{5}{\milli\second}; 2) a postsynaptic activation threshold of $\theta=550$; 3) the random initialisation of synapse weights; and 4) the introduction of lateral inhibition between postsynaptic neurons.
+
+The non-constructive simulations initialise excitatory synapses from the input neurons with random weights with uniform probability in $[w_{\min}, w_{\max}] = [0,1]$.
+In the past study \citep{Masquelier2008b}, lateral inhibition was produced by all postsynaptic neuron spikes and transmitted to all other postsynaptic neurons.
+This lateral inhibition transmission is implemented using the same process as the excitatory spikes (Equation~\ref{eq:pns_epsp}) with the synapse weights of inhibitory connections given as a constant $w_{\text{inh}} = -0.25 \cdot \theta = -137.5$.
+The implementation of additive STDP is unchanged from the simulations in the previous chapters (see Section~\ref{ch:sease:sec:spike_timing_dependent_plasticity}).
+Lateral connections do not have adaptive synapse weights.
+
+The event-driven simulation update cycle is extended from the previous chapters (see Section~\ref{ch:pnsfe:sec:synapse_and_postsynaptic_neuron_model}) to include lateral inhibition in the event of a postsynaptic neuron spike.
+The next section develops new constructive algorithm processes and incorporates them into the simulation update cycle.
+The development and evaluation of constructive algorithm processes is done incrementally using the reproduced simulation conditions with intermittent repetition of multiple patterns.
+
+The simulations have been performed in \textsc{Matlab} R2014a and R2016a. %\textsuperscript{\textregistered{}}
+
+
+\section{Constructive Algorithm Development}
+\label{ch:cspd:sec:simulation_expansion_and_contraction}
+
+This section presents the investigation and development of constructive algorithm processes to create neurons tuned to detect hidden spike patterns.
+The simulations presented in Chapter~\ref{ch:hidden_spike_pattern_detection} had similar presynaptic activity, and the observed results of STDP in tuning neurons to detect the hidden pattern has been used to inform the development of the constructive algorithm here.
+Principles of simulation expansion and contraction (Section~\ref{ch:sease:sec:definitions_assumptions_and_principles}) are considered in the design process to facilitate compatibility with simulations of biology.
+An extended discussion of the compatibility of the STDP learning model and developed constructive algorithm processes with simulations of biological neural networks is presented at the end of this chapter (Section~\ref{ch:cspd:sec:discussion}).
+
+Postsynaptic neurons tuned to detect the repeating spike patterns have been shown previously (\cite{Song2000} and in Chapter~\ref{ch:hidden_spike_pattern_detection}) to develop bimodal synapse weight distributions.
+The chapter develops a synapse weight calculation process for neuron construction that produces bimodal synapse weights and investigates the pattern detection performance of varied total input weights.
+
+The proxy neuron spike-triggered construction demonstrated in Chapter~\ref{ch:hidden_spike_pattern_detection} resulted in many neurons that were tuned through STDP to the same repeating spike pattern.
+The introduction of lateral inhibition may be sufficient to avoid redundant spike latencies, but may also result in neurons that fail or cease to respond to any repeating spike pattern. 
+This chapter develops algorithm processes to prevent the construction of redundant neurons by inhibiting the proxy neuron and examines their performance.
+Constructed neurons that become inactive may be pruned to reduce the computational cost of the simulation with little effect on the model.
+A study of processes for pruning inactive neurons based on the early neuron activity is presented in a later section.
+
+The development of algorithm processes and the evaluation of performance is presented in sections for: 1) synapse weight calculations and 2) neuron construction, cancellation and pruning.
+The performance of synapse weight calculation processes is evaluated based on recordings of the numbers of neuron spikes and true positives.
+The evaluations of algorithm conditions for neuron construction, cancellation and pruning use additional recorded values for assessment: the rates of neuron construction and simulation and the final numbers of simulated neurons.
+
+The preliminary evaluations of the constructive algorithm processes have been performed with \SI{225}{\second} of presynaptic neuron activity.
+The overall aim of algorithm development is to construct neurons that selectively respond to a hidden spike pattern with a one-shot calculation of synapse weights and produce simulations without redundant or inactive neurons.
+The algorithm development concludes with the selection of algorithm processes and parameter values for the application to full-duration simulations (\SI{675}{\second}) for the final investigation.
+
+
+\subsection{Synapse Weight Calculation}
+\label{ch:cspd:sec:synapse_weight_estimation}
+
+Simulations with neuron construction in Chapter~\ref{ch:hidden_spike_pattern_detection} showed a decreased rate of learning success from increases in the number of activity iterations estimated in constructed synapse weight calculations.
+Although the trend of increasing STDP estimates indicated worsening performance, this does not rule out that synapse weight calculations that assume full convergence of STDP may improve performance.
+Two relevant findings from the previous simulation results were: 
+\begin{enumerate}
+	\item Learning success from tuning synapses through additive STDP coincided with a reduction in the total input weight from an initial value of $950$ to less than half the initial value (Figure~\ref{fig:hspd_total_weight_vs_threshold}).
+	\item The majority of the total neuron input weight was localised in synapses with weights greater than $0.9$ (Figure~\ref{fig:hspd_potentiated_vs_threshold}).
+\end{enumerate}
+Calculating weights for new synapses assuming that additive STDP had converged was considered in Section~\ref{ch:sease:sec:additive_STDP_convergence}.
+Methods of implementation and the spike pattern detection performance of this approach will be examined in this section. 
+
+The findings of the previous chapter showed that the additive STDP convergence resulted in a reduction of the total input weight.
+Selecting presynaptic neurons using an eligibility window can result in variable numbers of neurons being selected for synapse weight calculations and variable initial total input weights to constructed postsynaptic neurons.
+The total input weight is an important factor in the ability of the neuron to reject background activity; therefore, the initial total input weight of constructed neurons will be controlled.
+This preliminary investigation examines the performance of postsynaptic neurons constructed with total input weights $\sum_{j \in J} w_{i,j}(t_{c}) = 300$ to $800$ in increments of $50$.
+
+The convergence of additive STDP is assumed to result in synapses with either the maximum or minimum synapse weight ($w_{\text{max}}=1$ and $w_{\text{min}}=0$).
+To ensure an initial total input weight, the number of presynaptic neurons selected to have synapses potentiated must be controlled.
+Instead of using an eligibility time window, which can select a variable number of presynaptic neurons, the presynaptic neurons are selected in order of most recent spike to least recent (Figure~\ref{fig:select_recent_spikes}).
+The initial total input weight and maximum synapse weight determines the number of presynaptic neurons selected,  $n_{\text{select}} = 300,350,400,\dots,800$.
+
+\begin{figure}
+\centering
+\includegraphics{fig_select_recent_spikes.pdf}
+\caption{The most recent presynaptic neurons to spike relative to the proxy neuron spike. The number of presynaptic neurons selected depends on the initial total input weight and the maximum weight of synapses. For example, an initial total weight of $4$ and a $w_{\max} = 1$ would result in the four most recent spiking presynaptic neurons being selected: in order from $1$st to $4$th, $j=4,8,1$ and $3$. }
+\label{fig:select_recent_spikes}
+\end{figure}
+
+The constructive algorithm is simplified for this preliminary investigation (Algorithm~\ref{alg:cspd_simulation_prelim_total_w}): neuron construction occurs at $T_{c} = \SI{10}{\milli\second}$ time intervals starting with a construction time $t_{c} = \SI{60}{\milli\second}$ (a proxy neuron is not simulated).
+At each construction time, a postsynaptic neuron is constructed for each initial total input weight, $\sum_{j \in J} w_{i,j}(t_{c})$, by selecting presynaptic neurons to have the maximum synapse weight, $n_{\text{select}} = 300,350,400,\dots,800$.
+Construction ceases once $n_{\max}=150$ neurons have been constructed for each initial total input weight.
+Lateral inhibition of postsynaptic neurons is excluded in the first of these preliminary simulations.
+
+\begin{algorithm}[t]
+\begin{algorithmic}[1]
+\State \textbf{initialise} neurons constructed, $n_{\text{c}} \gets 0$; maximum neurons, $n_{\max} \gets 150$; construction time, $t_{c} \gets \SI{60}{\milli\second}$; construction period, $T_{c} \gets \SI{10}{\milli\second}$; select presynaptic neurons, $n_{\text{select}} \in \{300,350,\dots,800\}$; neural network parameters, $J$, $I$, $p_{m,I}$, $p_{s,I}$, $\theta$, etc
+\For{$t \gets t^{(1)}_{J}, t^{(2)}_{J}, t^{(3)}_{J}, \dots ,  t^{(G-1)}_{J}, t^{(G)}_{J}, \dots, t^{(\Omega)}_{J}}$
+	\If{$t \geq t_{c}$ \textbf{and} $n_{\text{c}} < n_{\max}$}	
+		\State Find $n_{\text{select}}$ most recent spiking presynaptic neurons, $J_{\text{recent}}$ (Figure~\ref{fig:select_recent_spikes})
+		\State Calculate synapse weights: $\mathbf{w}_{J} \gets w_{\min}$, $\mathbf{w}_{J_{\text{recent}}} \gets w_{\max}$ 
+		\State Add the new neuron to the network: $n_{\text{c}} \gets n_{\text{c}} + 1$, $\mathbf{w}_{n_{\text{c}},J} \gets \mathbf{w}_{J}$, $f_{n_{\text{c}}} \gets 0$
+		\State $t_{c} \gets t_{c} + \SI{10}{\milli\second}$ 
+	\EndIf
+	\State Find change in simulation time: for $t^{(G)}_{J}=t$, $\Delta t \gets t^{(G)}_{J} - t^{(G-1)}_{J}$,
+	\State Update potential (decay) of $I$ (Equations~\ref{eq:pns_potential_decay_m} and \ref{eq:pns_potential_decay_s})
+	\State Find the set of spiking postsynaptic neurons, $F$: $i \in I$, $p_{i} > \theta$ \textbf{and} $t > t_{\text{ref},i}$
+	\If{any postsynaptic neurons spike, $|F| > 0$}
+		\For{\textbf{each} $i \in F$}
+			\State Increment the number of spikes for $i$: $f_{i} \gets f_{i} + 1$
+			\State Set potential to spike values: $p_{m,i}(t) \gets p_{m,\text{spike}}$, $p_{s,i}(t) \gets p_{s,\text{spike}}$
+			\State Set refractoriness times: $t_{\text{ref},i} \gets t + \SI{5}{\milli\second}$
+			\State Synapses to $i$ receive a positive weight update (Equation~\ref{eq:pns_stdp_positive})
+		\EndFor
+	\EndIf
+	\For{\textbf{each} presynaptic neuron $j$, $t^{(g)}_{j}=t$}
+		\State Synapses from $j$ receive a negative weight update (Equation~\ref{eq:pns_stdp_negative})
+		\State Add potential to $I$ and proxy neuron from $j$ (Equations~\ref{eq:pns_epsp_m} and \ref{eq:pns_epsp_s})
+	\EndFor		
+\EndFor
+\end{algorithmic}
+\caption{Event-driven simulation with periodic neuron construction and specified initial total input weights.}
+\label{alg:cspd_simulation_prelim_total_w}
+\end{algorithm}
+
+The performance of postsynaptic neurons constructed with synapse weights calculated using STDP convergence and specified total input weight is examined here.
+The total number of postsynaptic spikes and the number of true positives (pattern repetitions with a postsynaptic spike) in the \SI{225}{\second} simulation are of primary interest and presented visually in Figure~\ref{fig:cspd_sumw_count_true_p}.
+This figure shows that neurons constructed during a repeating pattern with initial total input weights of $400$ and $450$ immediately detect that hidden spike pattern and reject background noise and other repeating patterns.
+This is a significant improvement in the detection of repeating hidden spike patterns over STDP estimates with specified iteration numbers and high total input weight (Chapter~\ref{ch:hidden_spike_pattern_detection}).
+
+
+%figure: images representing the total number of spikes and the maximum number of true positives.
+\begin{figure}
+  \centering
+  \includegraphics{fig_cspd_sumw_count_true_p.pdf}
+  \caption{The total number of postsynaptic neuron spikes (left) and maximum number of true positives (right) for increasing initial total input synapse weight. Different grey-scales are indicated above each plot. New neurons are introduced at \SI{10}{\milli\second} intervals starting at $t=0.06 \si{\second}$ until \SI{1.55}{\second} ($n_{\max}=150$). Three \SI{0.05}{\second} spike patterns repeat over \SI{225}{\second} and occur inside the time range \SIrange{0.06}{1.55}{\second} for neuron construction: pattern 1 at \SIlist{1.1; 1.2; 1.5}{\second}; pattern 2 at \SIlist{0.2; 0.5; 1}{\second}; and pattern 3 at \SIlist{0.05; 0.15; 1.45}.}
+  \label{fig:cspd_sumw_count_true_p}
+\end{figure}
+
+
+At initial total weights of $400$ and $450$ the neurons constructed during repeating patterns have total numbers of spikes in the range $[456,500]$ and $[433,500]$, respectively (Figure~\ref{fig:cspd_sumw_count_true_p}). 
+Neurons constructed outside of any repeating pattern have between 1 and 3 spikes in total, including the postsynaptic spike assumed for synapse weight calculations.
+Neurons constructed with these initial total weights during a repeating pattern generally had two or fewer false positives in total.
+Exceptions were observed for neurons with an initial total weight of $400$ introduced at the pattern end, which have as many as 29 false positives due to delayed neuron spikes occurring slightly after the \SI{50}{\milli\second} pattern.
+
+For total input weight values below $400$ the number of postsynaptic spikes tends to remain around $1$ (including the postsynaptic spike assumed at the time of construction) with a few exceptions for an initial total weight of $350$ producing a maximum of $14$ spikes for one neuron.
+The neurons have insufficient total input weight to activate in response to the repeating spike pattern.
+
+Increasing the initial total weight above $450$ caused new neurons to spike an increasing number of times and allows neurons produced outside of pattern times to tune to patterns.
+The increased weight produces higher numbers of false positives before tuning through STDP reduces the total weight and ends the indiscriminate activation.
+Two neurons were constructed that tuned to two patterns (Figure~\ref{fig:cspd_sumw_count_true_p}): neuron 69 with initial input weight 600 tuned to patterns 1 (88.6\%) and 3 (81.4\%); neuron 40 with initial input 650 tuned to patterns 2 (93.6\%) and 3 (92.0\%).
+
+The next step in the evaluation of synapse weight calculations introduced lateral inhibition between the postsynaptic neurons (Figure~\ref{fig:cspd_network_architecture}).
+Neurons with the same initial total input weight have been simulated as separate networks, that is, lateral inhibitory connections were restricted to neurons constructed with the same initial total input weight.
+All postsynaptic neuron spikes produce lateral inhibition except for the postsynaptic spike assumed at the time of neuron construction.
+
+Lateral inhibition produces competition between neurons that respond to the same pattern, reducing the number of neurons with high activity and reducing the total number of postsynaptic spikes (Figure~\ref{fig:cspd_sumw_linh_count_true_p}).
+Many neurons constructed with higher initial total input weights had activity reduced by more than 50\% from the introduction of lateral inhibition.
+ 
+%figure: images representing the total number of spikes and the maximum number of true positives.
+\begin{figure}
+  \centering
+  \includegraphics{fig_cspd_sumw_linh_count_true_p.pdf}
+  \caption{The total number of postsynaptic neuron spikes (left) and maximum number of true positives (right) with lateral inhibition of postsynaptic neurons for increasing initial total input synapse weight. Different grey-scales are indicated above each plot.}
+  \label{fig:cspd_sumw_linh_count_true_p}
+\end{figure}
+
+Neurons constructed with an initial total input weight of $400$ and $450$ during a repeating input pattern were immediately selectively responsive to that pattern (perfect or high true positive rates with zero or low false positive rates).
+The competition introduced from lateral inhibition, however, prevented many neurons constructed during repeating input patterns from consistently spiking during that pattern.
+Less frequent neuron construction may reduce the overlap and interference between neurons constructed during the same repeating pattern of presynaptic activity.
+
+Neurons constructed outside of a repeating input pattern with a total input weight of less than $500$ do not spike after construction.
+Investigated initial total input weights values of $500$ and above resulted in postsynaptic neurons spikes outside of repeating pattern activity that could continue for hundreds of simulation seconds.
+At the initial total input weight of $800$ almost all neurons constructed outside of pattern times spike between $140$ and $150$ times and continue spiking until the end of the \SI{225}{\second} simulation.
+
+The construction of neurons with lateral inhibition may conflict with the principle of plausible effects for simulation expansion and reduce the compatibility of the constructive algorithm with simulations of biological networks.
+If a constructed neuron has a rapid spike rate and produces lateral inhibition, the lateral inhibition can cause a significant effect on the activity of other simulated neurons.
+This sudden inhibition of simulated neurons may be biologically implausible.
+This interference should be minimised by constructing neurons that spike infrequently and do not conflict with the existing postsynaptic neuron activity.
+ 
+The results of this preliminary investigation indicate that it may be possible to achieve immediate selective pattern detection with neuron construction for the given simulation conditions.
+The next preliminary investigations study the effects of methods for decreasing the rate of construction and decreasing the number of inactive neurons simulated.
+The initial total input weight of new neurons was chosen to be $\sum_{j \in J} w_{i,j}(t_{c}) = 450$ for all following constructive simulations presented in this chapter.
+
+
+\subsection{Construction, Cancellation and Pruning Processes}
+\label{ch:cspd:sec:construction_cancellation_and_pruning_processes}
+
+ An effective proxy neuron will provide spike time predictions that can be used for neuron construction and will neither spike nor trigger neuron construction if too few presynaptic neurons are active to elicit future postsynaptic spikes. 
+Simulations in this chapter and in Chapter~\ref{ch:hidden_spike_pattern_detection}, however, do not have increases in the overall input activity associated with significant (repeating) presynaptic spike patterns.
+This prevents unbiased proxy neurons from distinguishing the hidden repeating patterns from background activity.
+Rapid, indiscriminate proxy neuron spikes resulted in a high rate of neuron construction.
+Methods for preventing the construction of redundant neurons and pruning ineffective neurons are explored in this section.
+
+The development of processes for neuron construction, cancellation and pruning are extensions of the processes of proxy neuron spike-triggered construction (Chapter~\ref{ch:proxy_neuron_simulation_for_expansion}).
+The proxy neuron, $n_{\text{proxy}}$ or $k$, is implemented using the same base properties and characteristics as in Chapters~\ref{ch:proxy_neuron_simulation_for_expansion} and \ref{ch:hidden_spike_pattern_detection}.
+In summary, the proxy neuron is simulated using the postsynaptic neuron model provided previously (Section~\ref{ch:pnsfe:sec:synapse_and_postsynaptic_neuron_model}) and has connections from the full set of simulated presynaptic neurons, $J$, with static synapse weight, $w_{k,J} = 0.5$.
+Figure~\ref{fig:network_architecture_proxy_sim} provides a visual representation of a neural network with a proxy neuron.
+
+In the present network model (Figure~\ref{fig:cspd_network_architecture}), a spike from a simulated postsynaptic neuron indicates that a pattern in the input activity is detected and lateral inhibition reduces the likelihood of competing neurons spiking.
+The proxy neuron is a predictor of postsynaptic spikes in the surrounding network, but precedence is given to the current simulated neurons.
+Lateral inhibition from the proxy neuron to simulated postsynaptic neurons could prevent spikes that indicate the detection of a spike pattern; therefore, the proxy neuron spikes do not produce lateral inhibition of other simulated postsynaptic neurons.
+Successful inhibition of the proxy neuron, however, can prevent the construction of competing or redundant neurons and reduce the overall rate of neuron construction.
+
+Two methods for modulating the activity of the proxy neuron based on lateral inhibition from simulated neurons are examined in this section: 
+\begin{enumerate}
+	\item Simulated postsynaptic neuron spikes produce an inhibitory synaptic transmission to the proxy neuron. 
+	\item Simulated postsynaptic neuron spikes produce a period of absolute inhibition of proxy neuron spikes.
+\end{enumerate}
+These methods of proxy neuron inhibition are examined in combination with processes for pruning neurons.
+
+Section~\ref{ch:cspd:sec:synapse_weight_estimation} showed that neurons constructed with converged synapse weights during periods of non-repeating background activity resulted in inactive neurons.
+Ideally, neuron construction would not occur at these times; however, the high average rate of overall presynaptic activity does not allow the presence of a significant or repeating spike pattern to be ruled out.
+Furthermore, the constructive algorithm is desired to be capable of accommodating the introduction of new and unknown numbers of repeating patterns in the simulation.
+Therefore, rather than potentially fail to detect a new presynaptic activity pattern, it has been deemed more desirable to continually construct neurons and prune those that are found to be ineffective.
+
+Pruning methods developed in this section assume that the construction of a successful neuron will immediately and consistently detect a repeating spike pattern.
+An unsuccessful neuron will cease to respond, but may spike more than once when first constructed.
+Spike pattern repetitions are at least \SI{0.1}{\second} apart; therefore, a neuron that detects a repeating pattern should produce consecutive spikes at least \SI{0.1}{\second} apart. 
+Two sets of activity conditions for pruning constructed neurons are tested in this section:
+\begin{enumerate}
+	\item A constructed neuron is pruned unless it has any consecutive spikes at least \SI{0.1}{\second} apart ($t^{(f+1)}_{i} - t^{(f)}_{i} \geq \SI{0.1}{\second}$) in the first \SI{10}{\second} of simulation after construction ($t_{\text{prune}} = t^{(f)}_{\text{proxy}} + \SI{10}{\second}$).
+	\item A constructed neuron is pruned unless it spikes at least $5$ times ($f \geq 5$, excluding the proxy neuron spike) in the first \SI{5}{\second} of simulation after construction ($t_{\text{prune}} = t^{(f)}_{\text{proxy}} + \SI{5}{\second}$).
+\end{enumerate}
+
+Pruning (or contraction) of a neuron that produces lateral inhibition may violate the principle of plausible effects (Section~\ref{ch:sease:sec:definitions_assumptions_and_principles}) unless the activity of the neuron and associated lateral inhibition is deemed insignificant.
+The first pruning method does not guarantee the pruned neuron had a low activity level; however, constructed neurons are expected to be inactive unless tuned a repeating spike pattern. 
+The second pruning method does guarantee that pruned neuron had a spike rate of less than \SI{1}{\hertz} and can be assumed to have a negligible effect on the simulation.
+The biological plausibility of the simulation is expected to be unaffected from these pruning methods.
+
+The aim of introducing proxy neuron inhibition and neuron pruning is to control the rate of neuron construction and prevent a runaway increase in the neural network size.
+Given that the presence of a repeating pattern during background activity cannot be ruled out, ongoing neuron construction is performed.
+Nevertheless, construction should not occur at the same time as a simulated postsynaptic neuron spike.
+Pruning is required to counteract ongoing neuron construction; the network size should reach an equilibrium when the number of repeating patterns remains constant.
+
+In case pruning fails to prevent a runaway increase in the number of simulated neurons, a hard limit on the number of neurons that are constructed was also implemented. 
+A neuron is only added to the simulation from a proxy neuron spike if fewer than the maximum number of postsynaptic neurons, $n_{\text{max}}=500$, have been constructed.
+
+The first simulation evaluated the first proxy neuron inhibition method (inhibition as a synaptic transmission from simulated postsynaptic neuron spikes) and the first pruning method (neurons must have consecutive spikes \SI{0.1}{\second} apart in the \SI{10}{\second} after construction).
+Lateral inhibition of the proxy neuron is tested in multiples of the base inhibition weight, that is, $w_{k,I}= -0.25 \cdot \theta$, $-0.5 \cdot \theta$, $-\theta$, $-2 \cdot \theta$, $-4 \cdot \theta$, and $-8 \cdot \theta$.
+
+The change in the number of simulated neurons for the pruning and proxy neuron inhibition methods are shown in Figure~\ref{fig:cspd_proxy_sim_ec_rate_linh10s}.
+The rate of neuron construction decreases for increasing proxy neuron inhibition weight.
+At the \SI{10}{\second} mark, the pruning process begins to remove neurons and counteract neuron construction.
+All proxy neuron inhibition weights result in the maximum number of neurons being constructed, after which the number of simulated neurons declines to a final simulation size.
+Note that low proxy neuron inhibition weights reach the maximum number of constructed neurons before the pruning process begins.
+
+\begin{figure}
+  \centering
+  \includegraphics{fig_cspd_proxy_sim_ec_rate_linh10s.pdf}
+  \caption{The number of simulated neurons over time for increasing lateral inhibition of the proxy neuron from simulated neurons. Neurons that do not have consecutive spikes \SI{0.1}{\second} apart in the first \SI{10}{\second} after construction are pruned.}
+  \label{fig:cspd_proxy_sim_ec_rate_linh10s}
+\end{figure}
+
+An important observation is that the different proxy neuron inhibition weights resulted in different final simulation sizes.
+The lowest three inhibition weights produce final simulation sizes with over $100$ postsynaptic neurons.
+Given that the simulation only has three repeating spike patterns, this indicates that a high number of redundant or inactive neurons remain.
+
+Inhibiting the proxy neuron as a synaptic transmission only prevents proxy neuron spikes after the spikes of other simulated postsynaptic neurons; however, a proxy neuron spike immediately before a spike of simulated postsynaptic neuron can still result in a redundant neuron.
+Preventing redundant neuron construction also requires that simulated postsynaptic neuron spikes result in the cancellation of any neuron construction that has occurred too recently.
+
+The next set of simulations replaced lateral inhibition of the proxy neuron as a synaptic transmission with time-based absolute inhibition and cancellation of neuron construction.
+The absolute inhibition of the proxy neuron is implemented as a refractory period: the neuron parameters are updated, but the neuron cannot spike.
+Absolute inhibition is tested in \SI{5}{\milli\second} increments from the standard postsynaptic neuron refractory period: $t_{\text{proxy,inh}} \in$  \{\SIlist{5;10;15;20;25;30;35;40}{\milli\second}\}.
+The refractory periods of non-proxy postsynaptic neurons are unaffected.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{fig_cspd_proxy_sim_ec_rate_tref10s.pdf}
+  \caption{The number of simulated neurons over time for increasing times of proxy neuron inhibition and construction cancellation. Neurons that do not have consecutive spikes \SI{0.1}{\second} apart in the first \SI{10}{\second} after construction are pruned.}
+  \label{fig:cspd_proxy_sim_ec_rate_tref10s}
+\end{figure}
+
+The cancellation of a constructed neuron occurs if any other simulated neuron spikes within a construction cancellation time, 
+\begin{equation}
+	t_{\text{cancel}} = t^{(f)}_{\text{proxy}} + t_{\text{proxy,inh}}.
+\end{equation}
+The absolute inhibition time, $t_{\text{proxy,inh}}$, has also been used as the cancellation time to reduce the initial search-space of values.
+Absolute inhibition and cancellation significantly reduced the rate of neuron construction and the final numbers of simulated postsynaptic neurons (Figure~\ref{fig:cspd_proxy_sim_ec_rate_tref10s}).
+Note that a constructed neuron that is cancelled is not counted toward the number of simulated and constructed neurons for visualisations or the maximum neuron construction limit ($n_{\max}$).
+
+The past non-constructive study of competitive spike pattern detection \citep{Masquelier2008b} simulation would produce up to three postsynaptic neurons tuned to different parts of a \SI{50}{\milli\second} repeating spike pattern (see Figure~\ref{fig:cspd_example_simulation_activity}).
+Therefore, assuming an aim of three neurons tuned to each \SI{50}{\milli\second} spike pattern and the first spike \SI{10}{\milli\second} after the pattern start, the delay between construction of neurons should be less than \SI{20}{\milli\second}.
+The preliminary test of absolute inhibition of proxy neurons of \SIlist{5;10;15}{\milli\second} resulted in \numlist{49;36;26} final simulated postsynaptic neurons, respectively. 
+This is still an undesirably high number of simulated neurons given an expectation of three postsynaptic neurons per \SI{50}{\milli\second} pattern.
+
+The second pruning method (neurons must spike $5$ times in the first \SI{5}{\second}) has been tested in combination with the absolute inhibition and construction cancellation (Figure~\ref{fig:cspd_proxy_sim_ec_rate_tref5sp}). 
+This pruning method reduces the peak number of simulated neurons and the final number of simulated neurons.
+The performance of the neurons that remain after pruning can be examined for the range of proxy neuron inhibition and construction cancellation times.
+The final number of simulated neurons and the average true positive rate and false positive rate of neurons are provided in Table~\ref{tab:cspd_final_simulated_neurons}.
+%The number of true positives and false positives of individual neurons is presented graphically in Figure~\ref{fig:cspd_proxy_sim_final_count_tref5sp}.
+%The performance results do not show consistent trends. 
+
+\begin{figure}
+  \centering
+  \includegraphics{fig_cspd_proxy_sim_ec_rate_tref5sp.pdf}
+  \caption{The number of simulated neurons over time for increasing times of proxy neuron inhibition and construction cancellation. Neurons that do not spike $5$ times (in addition to the construction time) in the first \SI{5}{\second} after construction are pruned.}
+  \label{fig:cspd_proxy_sim_ec_rate_tref5sp}
+\end{figure}
+
+\begin{table}
+\caption{The final number of neurons simulated, average true positive spikes per neuron, and average false positive spikes per neuron over the course of the \SI{225}{\second} simulation using absolute inhibition of construction and a minimum activity threshold. }
+\label{tab:cspd_final_simulated_neurons}
+\begin{center}
+\begin{tabular}{ c c c c }
+\parbox[b]{3cm}{\centering Inhibition Time [ms]} & \parbox[b]{3cm}{\centering Final Neurons Simulated} & \parbox[b]{3cm}{\centering True Positives /Neuron}	&	\parbox[b]{3cm}{\centering False Positives /Neuron} \\ 	%\multicolumn{2}{c}{Gaussian Initialisation} \\
+\hline
+5	& $19$	& $250.37$		& $10.05$ \\
+10	& $11$	& $403.00$		& $0$	 \\
+15	& $9$		& $478.00$		& $0$ \\
+20	& $8$		& $470.63$		& $17.50$	 \\
+25	& $12$	& $344.08$		& $4.167$ \\
+30	& $8$		& $368.88$		& $45.00$ \\
+35	& $10$	& $359.20$		& $12.10$ \\
+40	& $6$		& $424.83$		& $44.67$ \\
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+This preliminary evaluation did not perform sufficient numbers of simulations to make estimates of variance; nevertheless, trends in outcomes were observed.
+The final number of neurons simulated was highest at the lowest proxy neuron inhibition time, but does not have a regular trend across the other inhibition times.
+The number of true positives per neuron peaked at a cancellation period of \SI{15}{\milli\second}.
+%The true positives per neuron appear to decrease with an increased number of neurons and with lower and higher cancellation periods than \SI{15}{\milli\second}.
+The false positives per neuron were at zero at \SIlist{10;15}{\milli\second} and fluctuate for other inhibition times.
+
+The sources of fluctuations will be investigated further in multiple-simulation studies presented later in this chapter; however, some preliminary observations can be made.
+The times of neuron construction during a repeating spike pattern has an element of randomness introduced from the accumulation of delays in proxy neuron spike times and the randomisation of repetition times of spike patterns. 
+Spikes in false positives per neuron may occur when one or more neuron tune to the last few milliseconds of a pattern and then frequently spiking after the \SI{50}{\milli\second} pattern time.
+
+This constructive algorithm development and search for parameter values has not been exhaustive; however, the preliminary investigation suggests a significant advance on the performance of the constructive algorithms presented in Chapter~\ref{ch:hidden_spike_pattern_detection}.
+The constructive algorithm implemented in the remaining simulations presented in this chapter use the proxy neuron inhibition and construction cancellation time of \SI{15}{\milli\second} and performs pruning of neurons that spike less than $5$ times in the first \SI{5}{\second} after construction.
+Pseudo-code for the neural network simulation with neuron construction, cancellation and pruning is given in Algorithm~\ref{alg:cspd_simulation_with_construction}.
+
+\begin{algorithm}
+\begin{algorithmic}[1]
+\State \textbf{initialise} constructive algorithm parameters (Section~\ref{ch:cspd:sec:construction_cancellation_and_pruning_processes}): $n_{\text{c}} \gets 0$, $t_{\text{cancel}} \gets -\infty$, etc; neural network parameters (Section~\ref{ch:cspd:sec:models_and_simulation}): $J$, $I \gets \varnothing$, $\theta$, $p_{m,\text{proxy}} \gets 0$, $p_{s,\text{proxy}} \gets 0$, $\mathbf{w}_{\text{proxy},J} \gets 0.5$, etc
+\For{$t \gets t^{(1)}_{J}, t^{(2)}_{J}, t^{(3)}_{J}, \dots ,  t^{(G-1)}_{J}, t^{(G)}_{J}, \dots, t^{(\Omega)}_{J}}$
+	\State Find change in simulation time: for $t^{(G)}_{J}=t$, $\Delta t \gets t^{(G)}_{J} - t^{(G-1)}_{J}$
+	\For{\textbf{each} postsynaptic neuron, $i \in I$}
+		\If{$t_{\text{prune},i}< t$}
+			\State Prune neuron $i$: $I \gets I / i$
+		\EndIf
+	\EndFor
+	\State Update potential (decay) of $I$ and proxy neuron (Equations~\ref{eq:pns_potential_decay_m} and \ref{eq:pns_potential_decay_s})
+	\State Find the set of spiking postsynaptic neurons, $F$: $i \in I$, $p_{i} > \theta$ \textbf{and} $t > t_{\text{ref},i}$
+	\If{$|F| > 0$ \textbf{and} $F \neq \{n_{\text{c} } \}$ \textbf{and} $t < t_{\text{cancel}}$}
+		\State Cancel last neuron construction, $n_{\text{c}}$
+		\State Delete the parameters of that neuron: $\mathbf{w}_{n_{\text{c}},J}$, $n_{\text{c}} \gets n_{\text{c}} - 1$, $t_{\text{cancel}} \gets -\infty$
+		\State Remove any cancelled neuron spikes from set: $F \gets F / n_{\text{c}}$
+	\EndIf
+	\If{any postsynaptic neurons spike, $|F| > 0$}
+		\For{\textbf{each} $i \in F$}
+			\State Increment the number of spikes for $i$: $f_{i} \gets f_{i} + 1$
+			\If{activity requirement, $f_{i} \geq 5$, to avoid pruning is met}
+				\State Clear pruning time: $t_{\text{prune},i} \gets \infty$
+			\EndIf
+			\State Add lateral inhibition to $I$ (Equations~\ref{eq:pns_epsp_m} and \ref{eq:pns_epsp_s})
+		\EndFor
+		\State Inhibit proxy neuron (reusing refractoriness time), $t_{\text{ref,proxy}} \gets t + \SI{15}{\milli\second}$
+		\For{\textbf{each} $i \in F$}
+			\State Set potential to spike values: $p_{m,i}(t) \gets p_{m,\text{spike}}$, $p_{s,i}(t) \gets p_{s,\text{spike}}$
+			\State Set refractoriness times: $t_{\text{ref},i} \gets t + \SI{5}{\milli\second}$
+			\State Synapses to $i$ receive a positive weight update (Equation~\ref{eq:pns_stdp_positive})
+		\EndFor
+	\EndIf
+	\If{proxy neuron spikes, $p_{\text{proxy}} >\theta$ \textbf{and} $t > t_{\text{ref,proxy}}$ \textbf{and} $n_{\text{c}} < n_{\max}$}	
+			\State Find $450$ most recent spiking presynaptic neurons, $J_{\text{recent}}$
+			\State Calculate synapse weights: $\mathbf{w}_{J} \gets w_{\min}$, $\mathbf{w}_{J_{\text{recent}}} \gets w_{\max}$ 
+			\State Add the new neuron to the network: $n_{\text{c}} \gets n_{\text{c}} + 1$, $\mathbf{w}_{n_{\text{c}},J} \gets \mathbf{w}_{J}$, $f_{n_{\text{c}}} \gets 0$
+			\State Set cancellation and pruning times: $t_{\text{cancel}} \gets t + \SI{15}{\milli\second}$, $t_{\text{prune},n_{\text{c}}} \gets t + \SI{5}{\second}$
+	\EndIf
+	\For{\textbf{each} presynaptic neuron $j$, $t^{(g)}_{j}=t$}
+		\State Synapses from $j$ receive a negative weight update (Equation~\ref{eq:pns_stdp_negative})
+		\State Add potential to $I$ and proxy neuron from $j$ (Equations~\ref{eq:pns_epsp_m} and \ref{eq:pns_epsp_s})
+	\EndFor		
+\EndFor
+\end{algorithmic}
+\caption{Event-driven simulation with spike-triggered neuron construction, cancellation and pruning.}
+\label{alg:cspd_simulation_with_construction}
+\end{algorithm}
+
+A number of the constructive algorithm processes are dependent on the timing of neuron spikes:
+\begin{itemize}
+	\item Spike-triggered construction initiates other constructive algorithm processes at the times of proxy neuron spikes.
+	\item The synapses are constructed with maximum or minimum weight depending on the relative times of presynaptic neuron spikes.
+	\item The inhibition and cancellation of neuron construction is dependent on the timing of postsynaptic neuron spikes.
+\end{itemize}
+Therefore, the algorithm meets the criterion for spike-timing-dependent construction (STDC) described in Section~\ref{ch:raaol:sec:spike_timing_dependent_construction}.
+The first pruning process (pruning neurons that do not have consecutive spikes \SI{0.1}{\second} apart in the \SI{10}{\second} after construction) is dependent on spike timings. 
+The second pruning process (pruning neurons that do not spike at least $5$ times in the \SI{5}{\second} after construction), however, is more accurately described as dependent on the spike rate rather than directly dependent on the timing of spikes.
+Nevertheless, the second pruning process showed better performance and has been selected for the simulations presented in the following sections.
+
+
+\section{Data Collection and Analysis}
+\label{ch:cspd:sec:simulation_analysis}
+
+Data has been collected to examine the pattern detection performance of constructed neurons and neurons competitively tuned through STDP to concealed spike patterns.
+The aim of the constructive algorithm development has been to produce neurons that immediately selectively respond to a single repeating spike pattern with detection performance approximately equivalent to the results of tuning through STDP.
+Finding approximately equivalent behaviour of constructed neurons and neurons tuned through STDP simulation will be considered evidence of the compatibility of the constructive algorithm with the simulation of a biological neural network.
+The constructive simulations are expected to have advantages over simulations with a predefined structure: allowing continual learning of new spike patterns and producing few or zero neurons that are unresponsive.
+
+
+The pattern detection performance of constructed neurons will be examined (individually and collectively) and compared to the performance of neurons tuned through STDP in equivalent non-constructive simulations.
+The simulations performed are reproduced and extended from a past study \citep{Masquelier2008b}; therefore, the past data collection and analyses are reproduced here and applied to the reproduced non-constructive simulation and the constructive simulation for comparison.
+Examples of postsynaptic neuron activity in constructive simulations are presented and discussed with comparisons made to the reproduced non-constructive simulation (Figure~\ref{fig:cspd_example_simulation_activity}).
+
+The final performance of neurons tuned through additive STDP in non-constructive and constructive simulations are compared using the criteria for learning success from the past study \citep{Masquelier2008b}.
+The last \SI{75}{\second} of simulated time is taken as a test period.
+Each postsynaptic neuron has a true positive percentage and false positive rate calculated for each pattern. 
+A postsynaptic spike during one repeating pattern is counted as a true positive for that pattern but is counted as a false positive for other repeating patterns.
+The pattern with the highest true positive percentage and the associated false positive rate is selected for each neuron.
+A neuron is deemed to have achieved learning success if its highest true positive percentage is greater than 90\% and the associated false positive rate is less than \SI{1}{\hertz}.
+
+The development of the constructive algorithm has aimed to provide immediate selective detection of repeating spike patterns.
+Preliminary investigations have shown that neurons constructed with synapse weights estimating the convergence of additive STDP can produce immediate detection of spike patterns and rejection of background activity.
+This will be investigated in more detail by examining the true positive percentage and false positive rate in the first \SI{15}{\second} of neuron simulation (simulation start or neuron construction).
+
+An aim of constructive algorithm development is the automatic selection of the neural network size.
+Preliminary investigations have shown (Section~\ref{ch:cspd:sec:construction_cancellation_and_pruning_processes}) that the constructive algorithm with cancellation and pruning can automatically select a final neural network simulation size.
+Nevertheless, neuron construction occurs continuously between pattern repetitions when simulated postsynaptic neurons are inactive.
+The change in the number of neurons constructed and the number of simulated (unpruned) neurons over the simulation time will be recorded and presented.
+
+Simulations with dense repetition of spike patterns (no periods of pure background activity) are expected to produce consistent postsynaptic neuron activity and provide conditions suited to controlled neuron construction.
+The change in the number of constructed neurons and the number of simulated (unpruned) neurons over the simulation time will be recorded and presented for simulations with dense spike pattern repetition.
+
+A potential capability of constructive algorithms is the ability to perform continual online learning using neuron construction.
+Simulations with dense pattern repetition have new repeating spike patterns in each of the three consecutive \SI{225}{\second} batches of activity.
+Learning success criteria are applied to the  last \SI{75}{\second} of each \SI{225}{\second} batch.
+
+The presentation of simulation results is divided into sections for simulations with the intermittent repetition of spike patterns and for simulations with the dense repetition of spike patterns.
+Data is collected from $100$ non-constructive simulations and $100$ constructive simulations for both intermittent pattern repetition and dense pattern repetition.
+
+ 
+\section{Results}
+\label{ch:cspd:sec:results}
+
+The results are divided into two sections: the first for simulations with intermittent repetition of spike patterns and the second for simulations with dense repetition of spike patterns.
+
+
+\subsection{Intermittent Repetition of Spike Patterns}
+\label{ch:cspd:sec:intermittent_repetition_of_spike_patterns}
+
+An example of the early construction and spike times of postsynaptic neurons given in Figure~\ref{fig:cspd_px_5sp_one_shot_learning} demonstrates that neurons constructed during a repeating spike pattern immediately respond selectively to that pattern.
+Neurons constructed outside of repeating pattern times cease to respond as the background activity changes and are removed after their pruning time elapses (\SI{5}{\second} after construction).
+The latencies of spikes from neurons that avoid pruning over the full simulation are presented in Figure~\ref{fig:cspd_px_5sp_spike_latency}.
+After construction, neurons are tuned through additive STDP and typically settle into a stable sequence of spike latencies relative to the detected repeating pattern (see Pattern~$2$ in Figure~\ref{fig:cspd_px_5sp_spike_latency}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{fig_cspd_px_5sp_one_shot_learning.pdf}
+  \caption{Times of neuron construction and spikes demonstrating the one-shot learning of hidden spike patterns. Neurons are numbered in order of construction. The time of construction is shown as the first spike time (dot) for that number neuron. The grey bands represent simulation times that contain a hidden spike pattern with the darkness of the tone indicating which of the three patterns is occurring (the lightest band is pattern 1; the darkest band is pattern 3). The spike latencies of the final simulated neurons over the full simulation are given in Figure~\ref{fig:cspd_px_5sp_spike_latency}. }
+  \label{fig:cspd_px_5sp_one_shot_learning}
+\end{figure}
+
+\begin{sidewaysfigure}
+  \centering
+  \includegraphics{fig_cspd_px_5sp_spike_latency.pdf}
+  \caption{Spike latencies relative to pattern times for the final simulated postsynaptic neurons after construction and pruning. Spike latencies of the same neuron are organised in columns with the relative spike patterns organised in rows. Within each plot the spike latencies are represented as dots with spike number increasing from the first to last along the axis (the final number of spikes is given by the axis tick value). The spike latency is given a range from \SIrange{0}{50}{\milli\second} with spikes occurring outside the \SI{50}{\milli\second} pattern duration given a latency of \SI{0}{\milli\second} and recorded as a false positive. }
+  \label{fig:cspd_px_5sp_spike_latency}
+\end{sidewaysfigure}
+
+Tuning of synapse weights through STDP has been observed to produce a range of subtly different outcomes in postsynaptic activity.
+In Figure~\ref{fig:cspd_px_5sp_spike_latency}, Neurons~2 and 3 (tuned to Pattern~$1$) exhibit less frequent activity at a consistent earlier spike latency.
+This can occur when a postsynaptic neuron that usually has an early spike latency fails to spike.
+The absence of the earlier postsynaptic spike and associated lateral inhibition results in postsynaptic neurons tuned to later sections of the same pattern spiking earlier.
+
+Neuron~$3$ also develops an increasing rate of false positives for Pattern~$1$ as tuning progresses.
+Neuron~$3$ spikes late in the \SI{50}{\milli\second} repeating spike pattern and spikes with a second, less-frequent latency.
+This increases the number of presynaptic neurons with regular activity in the potentiating region of the STDP curve.
+The increased number of potentiated synapses increases the total input weight to a point where there is a non-negligible probability of the neuron spiking from background activity.
+
+Another possible result is two neurons competitively tuning to and sharing approximately the same spike latency.
+For example, Figure~\ref{fig:cspd_px_5sp_spike_latency} shows Neurons~$28$ and $29$ tune to Pattern~$3$ with average spike latencies in the final \SI{75}{\second} test period of \SI{18.8}{\milli\second} and \SI{23.4}{\milli\second}, respectively.
+Neurons that tune to similar spike latencies for the same pattern rarely spike for the same occurrence of that spike pattern. 
+Neurons 28 and 29 spike in the same occurrence of the pattern in only $5/166$ occurrences in the test period.
+Individually, neurons that have such close spike latencies may have low true positive percentage (Neuron~28: $34.34\%$; Neuron~29: $68.67\%$); however, simulation results showed that the combined activity of these neurons often detects all occurrences of the pattern in test periods.
+When the activity of Neurons~$28$ and $29$ are combined all occurrences of Pattern 3 are detected.
+
+The early performance (true positives percentage and false positive rate) of neurons in the first \SI{15}{\second} of simulation has been recorded and is presented for predefined neurons and constructed neurons in Figures~\ref{fig:cspd_px_5sp_true_pos_ep} and \ref{fig:cspd_px_5sp_false_pos_ep}.
+The predefined neurons initialised in non-constructive simulations have a high initial spike rate resulting in a broad distribution of true positive percentages and high false positive rates.
+Constructed neurons that are not pruned have true positive percentages concentrated at perfect pattern detection and an initial false positive rate that is low or zero.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{fig_cspd_px_5sp_true_pos_ep.pdf}
+  \caption{Histograms of true positive percentages in the first \SI{15}{\second} of neuron simulation in non-constructive simulations (top; 900 neurons) and constructive simulations (bottom; 939 neurons). A true positive is recorded when the neuron spikes in the \SI{50}{\milli\second} duration of a pattern. Each postsynaptic neuron has a true positive percentage for each pattern with the maximum percentage for each neuron presented. In \SI{15}{\second} of simulation time the expected number of repetitions of each pattern is $33.3$. }
+  \label{fig:cspd_px_5sp_true_pos_ep}
+\end{figure}
+
+%With the strict definition of true positives as spikes occurring within the \SI{0.05}{\second} pattern time, 
+The early simulation of networks with predefined structure (Figure~\ref{fig:cspd_network_architecture}) produced a true positive percentage greater than $90\%$ in $80/900$ ($8.89\%$) of the postsynaptic neurons.
+Simulations with predefined structure and random weight initialisation show $7/900$ neurons achieve $100\%$ true positives in the first \SI{15}{\second} of the simulation.
+None of these neurons, however, satisfy the learning success criterion of a false positive rate of less than \SI{1}{\hertz} until STDP sufficiently depresses the total input weight of the postsynaptic neurons to prevent indiscriminate spiking.
+
+
+The construction of neurons with a lower total input weight eliminates the requirement of a period of synaptic depression before selectively responding to spike patterns.
+For the given simulation conditions (Section~\ref{ch:cspd:sec:models_and_simulation}), detection of spike patterns is successfully achieved by potentiating synapses from presynaptic neurons with the most recent spikes.
+The number of neurons with a true positive percentages greater than $90\%$ in the first \SI{15}{\second} of neuron simulation is $819/939$ ($87.2\%$) and all of these neurons satisfy the false positive rate criterion.
+The majority of the unpruned constructed neurons ($635/939$) have a true positive rate of $100\%$ in the first \SI{15}{\second} of simulated time after construction (Figure~\ref{fig:cspd_px_5sp_true_pos_ep}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{fig_cspd_px_5sp_false_pos_ep.pdf}
+  \caption{Histograms of false positive spike rates in the first \SI{15}{\second} of neuron simulation in non-constructive simulations (top; 900 neurons) and constructive simulations (bottom; 939 neurons). A false positive is recorded when the neuron spikes outside the \SI{50}{\milli\second} duration of a pattern. Each postsynaptic neuron has a false positive rate for each pattern with the minimum rate for each neuron presented.}
+  \label{fig:cspd_px_5sp_false_pos_ep}
+\end{figure}
+
+The predefined neurons in all non-constructive simulations have a false positive rate between \SIrange{6.73}{9.80}{\hertz} in the first \SI{15}{\second} of the simulation (Figure~\ref{fig:cspd_px_5sp_false_pos_ep}).
+High initial spike rates of the postsynaptic neurons in simulations with a predefined structure are a product of the high initial total input weight ($2000$ synapses with an initial uniform distribution in $[0,1]$ gives an expected total input weight of $1000$). 
+This causes the neurons to spike indiscriminately in the presence of the high overall rate of presynaptic neuron activity.
+The spike rate of postsynaptic neurons drops sharply once STDP sufficiently depresses the majority of synapse weights.
+If the remaining potentiated synapses sufficiently correspond with the active presynaptic neurons in a repeating hidden spike pattern, the postsynaptic neuron will selectively respond to that pattern.
+
+In the first \SI{15}{\second} after construction, $864/939$ constructed neurons have a false positive rate of \SI{0}{\hertz}.
+The maximum false positive rate recorded was \SI{1.80}{\hertz} (Figure~\ref{fig:cspd_px_5sp_false_pos_ep}).
+The constructed neurons with the highest false positive rates are a result of the neuron spiking a few milliseconds after the pattern segment ends.
+Treating spikes up to \SI{5}{\milli\second} after the pattern as a true positive increases the number of neurons with zero false positives to $895/939$ and reduces the maximum false positive rate to \SI{0.067}{\hertz} (that is, the neuron produces a single false positive spike in the \SI{15}{\second} after construction).
+Applying this less strict definition of a true positive has a negligible effect on the range of false positive rates of predefined neurons (\SIrange{6.73}{9.73}{\hertz}).
+
+The past study of spike-timing-dependent plasticity \citep{Masquelier2008b} evaluated the neuron performance in the last \SI{75}{\second} of the simulation time. 
+The past study reported an average of $5.71/9$ neurons ($63.4\%$) successfully learning to detect a section of one of three repeating spike patterns.
+The reproduction of this non-constructive simulation produced a similar result with 100 simulations producing an average of $5.85/9$ neurons ($65.0\%$) that achieve the learning success criteria.
+Constructive simulations performed on the same presynaptic neuron activity produced an average of $7.46$ successful neurons with an average of $9.39$ final simulated neurons ($79.4\%$ success rate).
+
+The rates of neurons that achieve learning success in non-constructive simulations and constructive simulations are presented in a bar chart (Figure~\ref{fig:cspd_px_5sp_success}).
+The figure also presents a chart of the differences in learning success for the same presynaptic neuron activity (successful constructed neurons minus successful predefined neurons).
+
+% success rates
+\begin{figure}[t]
+  \centering
+  \includegraphics{fig_cspd_px_5sp_success.pdf}
+  \includegraphics{fig_cspd_px_5sp_success_diff.pdf}
+  \caption{Charts of the rate of simulations that produce a number of successful neurons (top) and of the difference in neuron success numbers for the same input activity (bottom). Criteria for success are provided in Section~\ref{ch:cspd:sec:simulation_analysis}. Constructive and non-constructive simulations have been performed for one hundred different sets of presynaptic activity. The difference is calculated as the number of successful constructed neurons minus the number of successful neurons in the simulation with predefined structure for the same input activity. }
+  \label{fig:cspd_px_5sp_success}
+\end{figure}
+
+
+The processes for constructing and pruning neurons in simulations show an improvement in the final rate of learning success.
+A comparison of the frequency of neurons with true positive percentage (Figure~\ref{fig:cspd_px_5sp_true_pos}) and false positive rates (Figure~\ref{fig:cspd_px_5sp_false_pos}) in simulations with construction and with predefined structure had similar trends.
+The histograms of true positive percentages show that both types of simulations had neuron frequency peak at perfect pattern detection.
+Both types of simulations resulted in neurons with true positive percentages across the full range of intermediate values, $(0,1)$.
+Simulations with construction, however, had no neurons with zero true positives in the \SI{75}{\second} test period, while non-constructive simulations had a total of $148$ neurons with zero true positives.
+
+
+The rates of false positives in simulations with predefined structure and with neuron construction (Figure~\ref{fig:cspd_px_5sp_false_pos}) show some differences in trends and possible outcomes.
+Simulations with predefined neurons produced $5$ neurons with false positive rate greater than \SI{1}{\hertz}.
+This occurred exclusively when neurons tuned to more than one pattern, with one occasion producing greater than $90\%$ true positives for two patterns in the test period.
+The constructive simulations do not produce any neurons with false positive rate above \SI{1}{\hertz} but do show a higher number of neurons with false positive rates from zero to \SI{0.55}{\hertz}.
+Neuron construction results in more neurons with late spike latencies, which can have STDP increase the total input weight to a point where background activity causes spikes (seen in Neuron~$3$ in Figure~\ref{fig:cspd_px_5sp_spike_latency}).
+
+% distribution of neurons with true positive rate
+\begin{figure}
+  \centering
+  \includegraphics{fig_cspd_px_5sp_true_pos.pdf}
+  \caption{Histograms of true positives percentages in the final \SI{75}{\second} of simulations with predefined structure (900 neurons) and simulations with constructed neurons (939 neurons).}
+  \label{fig:cspd_px_5sp_true_pos}
+\end{figure}
+
+% distribution of neurons with false positive rate
+\begin{figure}
+  \centering
+  \includegraphics{fig_cspd_px_5sp_false_pos.pdf}
+  \caption{Histograms of false positives spike rates in the final \SI{75}{\second} of simulations with predefined structure (900 neurons) and simulations with constructed neurons (939 neurons).}
+  \label{fig:cspd_px_5sp_false_pos}
+\end{figure}
+
+The past study \citep{Masquelier2008b} reported that neurons would typically become inactive if unable to tune to a pattern.
+Neurons with long inactive periods including the whole test period (the last \SI{75}{\second} of simulation time) were observed in the reproduced simulations with predefined structure (Figure~\ref{fig:cspd_px_5sp_n_active}).
+Constructive simulations did have neurons with low rates of activation but all unpruned neurons recorded at least one spike in the test period.
+The success rates and overall activity of neurons produced in constructive simulations are greater than those observed in the simulations with predefined structure.
+
+
+% number of neurons that spike at least once in the test period
+\begin{figure}
+  \centering
+  \includegraphics{fig_cspd_px_5sp_n_active.pdf}
+  \caption{Chart of the number of active neurons during simulation tests with predefined structure and constructed neurons. A neuron is deemed to be active if it spiked once in the test phase of the simulation (the last \SI{75}{\second}).}
+  \label{fig:cspd_px_5sp_n_active}
+\end{figure}
+
+
+% last successful neuron expansion that is simulated
+\begin{figure}
+  \centering
+  \includegraphics{fig_cspd_px_5sp_ec_rate_nsim_npost.pdf}
+  \caption{Plot of the number of simulated neurons (top) and the number of neurons constructed (bottom) over the first \SI{30}{\second} of the simulations. The shaded area represents the range between the first and third quartile values for 100 simulations over time; the solid black line inside the shaded area represents the median. Grey lines above and below the shaded area represent the minimum and maximum number of neurons in the 100 simulations. Values are calculated in \SI{50}{\milli\second} increments and exclude cancelled neuron construction. }
+  \label{fig:cspd_px_5sp_ec_rate_nsim_npost}
+\end{figure}
+
+% last successful neuron expansion that is simulated
+\begin{figure}
+  \centering
+  \includegraphics{fig_cspd_px_5sp_e_ind.pdf}
+  \caption{Histogram of the construction numbers of neurons that remain unpruned at the simulation end.}
+  \label{fig:cspd_px_5sp_e_ind}
+\end{figure}
+
+
+The conditions for intermittent pattern generation present a challenge for the developed constructive algorithm in controlling the simulation size.
+The number of simulated neurons rises rapidly before neuron pruning starts and causes the number of simulated neurons to plateau (Figure~\ref{fig:cspd_px_5sp_ec_rate_nsim_npost}). 
+Construction stops at the maximum number of neurons and then pruning reduces the neural network to its final size.
+This process occurs in all simulations with intermittent repetition of spike patterns.
+Neuron construction introduces a significant computational expense with many neurons simulated for \SI{5}{\second} before being pruned.
+
+The total number of neurons constructed in these simulation is controlled by the constructive algorithm limit, $n_{\text{max}}=500$.
+The $100$ constructive simulations averaged $9.39$ neurons after pruning; therefore on average, approximately $490.6$ neurons are simulated for \SI{5}{\second} before being pruned.
+Approximately $89.6\%$ of the neurons $(841/939)$ that remain in the final simulation were in the first $50$ neurons constructed (Figure~\ref{fig:cspd_px_5sp_e_ind}).
+In general, it may not be possible to predict if new spike patterns of significance will occur in later activity, and new patterns may not be distinguishable from background activity.
+Nevertheless, in cases where no new spike patterns are expected, the maximum number of neurons could be lowered to reduce the computational expense.
+
+
+\subsection{Dense Repetition of Spike Patterns}
+\label{ch:cspd:sec:dense_repetition_of_spike_patterns}
+
+The second set of simulations were performed with dense repetition of spike patterns, that is, without periods of pure background activity between repetitions of spike patterns.
+The biological plausibility of dense pattern repetition is discussed in Section~\ref{ch:cspd:sec:discussion}.
+The constructive algorithm produced a stable number of simulated neurons in these simulations, with neuron construction almost exclusively restricted to the appearance of new spike patterns (Figure~\ref{fig:cspd_px_cpg_ec_rate}).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{fig_cspd_px_cpg_ec_rate_nsim_npost.pdf}
+  \caption{The number of neurons simulated (top) and the number of neurons constructed (bottom) for simulations with dense repetition of spike patterns. The shaded area represents the range between the first and third quartile values for 100 simulations over time; the solid black line inside the shaded area represents the median. Grey lines above and below the shaded area represent the minimum and maximum number of neurons in the 100 simulations. Values are calculated in \SI{50}{\milli\second} increments and exclude cancelled neuron construction.  }
+  \label{fig:cspd_px_cpg_ec_rate}
+\end{figure}
+
+The number of neurons simulated and the total number of neurons constructed (Figure~\ref{fig:cspd_px_cpg_ec_rate}) show a trend of rapidly rising in response to the introduction of new patterns (at times \SIlist{0;225;450}{\second}) before stabilising.
+The median number of simulated neurons after each \SI{225}{\second} batch was $15$ neurons at \SI{225}{\second}, $33$ neurons at \SI{450}{\second}, and $50$ neurons at \SI{675}{\second}.
+The median number of neurons constructed (including those pruned) was $18$ neurons at \SI{225}{\second}, $37$ neurons at \SI{450}{\second}, and $57$ at \SI{675}{\second}.
+The differences between the first and third quartile values were found to be small for the simulated neurons  (a maximum of $4$ neurons) and the total neurons constructed (a maximum of $5$ neurons).
+
+The dense repetition of spike patterns causes regular simulated postsynaptic neuron spikes, which result in continuous inhibition and cancellation of neuron construction.
+As a result, the neuron construction limit is not reached in any of the simulations with dense pattern repetition.
+Under these conditions, the absence of postsynaptic activity is indicative of a new repeating pattern in presynaptic activity that can be immediately learned with neuron construction, even after long simulation times.
+
+The numbers of neurons that achieve learning success for each \SI{225}{\second} period that introduces new patterns are presented for constructive and non-constructive simulations in Figure~\ref{fig:cspd_px_cpg_success}.
+Non-constructive simulations with $9$ postsynaptic neurons demonstrated success learning patterns in the first \SI{225}{\second} period but failed to detect patterns introduced in later periods of activity.
+The dense repetition of spike patterns resulted in non-constructive simulations producing a higher rate of postsynaptic neurons responding to more than one pattern: $219/900$ neurons had test true positive percentages above $50\%$ for more than one pattern; $131/900$ neurons had test true positive percentages above $90\%$ for more than one pattern.
+A small scale test (results not shown) found that this effect was reduced by increasing the number of postsynaptic neurons, but increasing the number of postsynaptic neurons up to $24$ did not improve the detection of spike patterns introduced in later \SI{225}{\second} activity periods.
+
+% success rates with continuous pattern generation
+\begin{figure}[t]
+  \centering
+  \includegraphics{fig_cspd_px_cpg_success.pdf}
+  \caption{The distributions of the numbers of successful neurons in simulations (of one hundred) with predefined structure and with constructed neurons. Criteria for success are provided in Section~\ref{ch:cspd:sec:simulation_analysis}. Note that the simulations with predefined structure do not produce any successful neurons for Pattern Sets 2 and 3.}
+  \label{fig:cspd_px_cpg_success}
+\end{figure}
+
+The constructive simulations responded to the appearance of new repeating hidden patterns immediately through neuron construction and achieved high rates of learning success for each set of patterns that was introduced (Figure~\ref{fig:cspd_px_cpg_success}).
+In 100 constructive simulations, neurons constructed during:
+\begin{itemize}
+	\item The first pattern set had a $72.51\%$ success rate ($1137/1568$ simulated neurons; $1843$ total neurons constructed);
+	\item The second pattern set had a $74.67\%$ success rate ($1288/1725$ simulated neurons; $1955$ total neurons constructed); and
+	\item The third pattern set had a $77.14\%$ success rate ($1326/1719$ simulated neurons; $1951$ total neurons constructed).
+\end{itemize}
+These results clearly demonstrate that simulations with the constructive algorithm have an advantage in automating the network size selection and in performing continual learning.
+
+
+\section{Discussion}
+\label{ch:cspd:sec:discussion}
+
+A constructive algorithm has been developed in this chapter to achieve a number of goals: 1) demonstrate compatibility with a simulation of biological learning, 2) demonstrate automatic selection of the neural network simulation size, and 3) demonstrate neuron construction producing continual one-shot learning of hidden spike patterns.
+This section discusses the constructive algorithm developments and simulated experiment findings in the context of these goals and broader applications.
+
+An earlier study of models of biological models for competitive learning of spike patterns \citep{Masquelier2008b} has been reproduced in this chapter, and constructive and non-constructive simulations obtained comparable quantitative and qualitative results.
+This is evidence for the compatibility of the constructive algorithm with simulations of these models of biological learning, including STDP.
+The theoretical biological plausibility of simulations with the constructive algorithm was briefly discussed during development (Section~\ref{ch:cspd:sec:simulation_expansion_and_contraction}).
+This discussion is revisited and extended here.
+
+The principle of plausible effects (Section~\ref{ch:sease:sec:definitions_assumptions_and_principles}) states that the construction or pruning of neurons should not produce biologically implausible changes to the behaviour of the simulated neural network.
+Constructing or pruning neurons with lateral inhibition can result in implausible changes in the activity of simulated neurons from increasing or decreasing inhibition signals.
+This interference has been minimised by constructing neurons to reproduce the activity of mature competitively tuned neurons: each postsynaptic neuron only responds to a specific portion of a repeating spike pattern.
+Implausible effects are avoided by cancelling constructed neurons that will compete with and inhibit an existing simulated neuron and by only pruning neurons that have insignificant levels of early activity. 
+This constructive algorithm satisfies the principle of plausible effects for this network model and, therefore, has theoretical support for its compatibility with similar computer simulated models of biological neural networks.
+
+The behaviour of the network of untuned postsynaptic neurons presents additional complications for the application of a constructive algorithm.
+In the original study of STDP \citep{Masquelier2008b}, simulations were initialised with untuned neurons that would spike rapidly and indiscriminately until their overall input weight was sufficiently depressed.
+Constructing neurons with lateral inhibition and high spike rates would have significant effects on the activity of other simulated neurons and may rule the neuron construction as biologically implausible.
+
+Considering the perspective of simulated and surrounding neurons (Figure~\ref{fig:ann_in_large_neural_system}), the original non-constructive simulation does not incorporate lateral inhibition from surrounding neurons. 
+Given the rapid early activity of simulated neurons, the existence of similar surrounding neurons with lateral inhibition and high spike rates has a low probability as these neurons would produce substantial interference.
+The assumption that the small number of simulated postsynaptic neurons have no lateral interactions with surrounding neurons might not be biologically plausible either.
+Explicit incorporation of the effects of surrounding neurons may improve the plausibility of the model of biological learning and allow the implementation of a constructive algorithm.
+
+The proposed constructive algorithm and other designs based on the principles of simulation expansion and contraction may be investigated further for compatibility with simulations of biological neural networks. 
+Studies that focus on the function of mature biological neural systems may achieve the desired behaviour and performance through expanding the simulation with mature neurons and synapse weights calculated from estimates of plasticity convergence.
+Bypassing the simulation of early development and tuning of the network could significantly reduce the computational cost of simulated studies.
+Simulated studies of early neural development and plasticity could still benefit from the construction of untuned or immature neurons to automate selection of the simulation size.
+
+The results of simulations showed that the performance of the constructive algorithm in the automatic selection of the simulation size was dependent on the frequency of repeating patterns in the input activity.
+The processes that control neuron construction, cancellation and pruning automatically selected effective simulation sizes; however, simulations with intermittent repetition of spike patterns resulted in the rapid construction of many neurons that were ultimately pruned.
+Cancellation and inhibition of neuron construction occurs when simulated postsynaptic neurons spike.
+In simulations with intermittent spike pattern repetition, simulated postsynaptic neuron activity was irregular and not sufficient to cancel or prevent regular neuron construction. 
+The methods for controlling the number of simulated neurons could be further tuned and developed to reduce the computational cost.
+Nevertheless, this continual construction of neurons may be an unavoidable cost in conditions where new patterns of interest continue to be introduced, are intermittent, and are not adequately separable from the background activity.
+
+In simulations with dense repetition of spike patterns, the processes of neuron construction, cancellation and pruning are successful at automatically selecting the simulation size with few extraneous neurons.
+Regular postsynaptic neuron spikes cancel and inhibit neuron construction, resulting in the construction of neurons performed almost exclusively in response to the presence of new spike patterns.
+The total number of neurons and the number of simulated neurons both have a brief but sharp rise in response to new spike patterns with new neurons successfully detecting the new patterns.
+
+The biological plausibility of simulations with dense repetition of patterns may be defended with reference to the efficient coding hypothesis.
+The efficient coding hypothesis \citep{Olshausen2004, Shoham2006, Blattler2011} states that neurons produce the minimum number of spikes to encode a signal.
+The input activity was consistently high in all simulations presented in this chapter whether the repetition of spike patterns was intermittent or dense.
+The simulations with intermittent repetition of spike patterns have high levels of neural activity that do not encode a signal and, therefore, are not consistent with the efficient coding hypothesis.
+Dense pattern repetition has no periods of pure background noise; therefore, the activity can be said to more efficiently code signals.
+Based on this criterion, the simulations of dense pattern repetition are more biologically plausible.
+
+Proxy neurons were not effective in predicting when to perform construction in the high-activity simulations presented in this chapter.
+Neural systems that have sparse activity and are consistent with the efficient coding hypothesis may more closely resemble the low-noise simulations presented in Chapter~\ref{ch:proxy_neuron_simulation_for_expansion}.
+Simulations of these biological neural systems will allow proxy neurons to more effectively detect patterns of significance, and perform neuron construction selectively to produce stable network sizes.
+
+%life-long learning
+
+Constructive simulations that introduced new sets of repeating spike patterns demonstrated that the constructive algorithm could perform ongoing one-shot learning of new spike patterns.
+These results provide evidence that constructive algorithms can provide capabilities for continual learning and adaptation over the course of long simulations.
+This is a significant qualitative improvement in performance that may not be possible to achieve in simulations with predefined structure.
+The additive STDP model depresses the majority of the synapses to a neuron, preventing activation from background activity but also preventing the detection and tuning to different repeating patterns.
+The plasticity model may be adapted to allow simulations with predefined structures to tune to detect new patterns; however, this would be a slower iterative process and would increase the risk of forgetting past patterns.
+
+The simulation expansion interpretation views the constructed postsynaptic neurons as having existed in the larger surrounding network.
+From this perspective, the constructive algorithm is not performing learning but is selecting or recalling past learned patterns.
+This distinction may only have philosophical interest, but this perspective might also have sufficient significance in the development and application of algorithms that perform simulation expansion and contraction to warrant further investigation.
+Future directions of research based on the concepts of simulation expansion and contraction are discussed in Chapter~\ref{ch:discussion}.
+
+From a machine learning perspective, the developed constructive algorithm demonstrates promising capabilities.
+The algorithm demonstrates continual online one-shot learning in conditions with high levels of noise.
+Future directions for research in machine learning applications of developments are discussed in Chapter~\ref{ch:discussion}.
+
+
+
+
+
+
+% ---------------------------------------------------------------------------
+%: ----------------------- end of thesis sub-document ------------------------
+% ---------------------------------------------------------------------------

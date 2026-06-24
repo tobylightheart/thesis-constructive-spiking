@@ -1,0 +1,756 @@
+% this file is called up by thesis.tex
+% content in this file will be fed into the main document
+
+
+
+%: ----------------------- name of chapter  -------------------------
+\chapter{\chaptertitle{5}} % top level followed by section, subsection
+\label{ch:proxy_neuron_simulation_for_expansion}
+
+%: ----------------------- paths to graphics ------------------------
+
+% change according to folder and file names
+\graphicspath{{05_proxy_neuron/figures/}}
+%\ifpdf
+%    \graphicspath{{X/figures/PNG/}{X/figures/PDF/}{X/figures/}}
+%\else
+%    \graphicspath{{X/figures/EPS/}{X/figures/}}
+%\fi
+
+%: ----------------------- contents from here ------------------------
+
+This chapter introduces proxy neurons as a tool for predicting the spike times of surrounding postsynaptic neurons and triggering neuron construction.
+A proxy neuron can be simulated as a representative of a susbet of the surrounding neurons (Figure~\ref{fig:proxy_neuron_simulation}) to provide a prediction of the spike times of those neurons.
+The prediction of postsynaptic neuron spike times is required for the synapse weight calculation methods developed for neuron construction in Chapter~\ref{ch:simulation_expansion_and_stdp_estimation}.
+A constructive algorithm that incorporates a proxy neuron to trigger construction is presented and evaluated.
+The synapse weights of neurons constructed using algorithms based on the spikes of a proxy neuron are compared with synapse weights resulting from neurons simulated with STDP.
+The spike latencies of constructed neurons are found to closely match those of neurons with synapses updated with STDP for an equivalent number of postsynaptic spikes.
+
+
+\section{Postsynaptic Spike Predictions}
+
+The behaviour of biological neurons can be modelled and predicted through the simulation of spiking neuron models.
+Many postsynaptic neuron models calculate or predict spike times based on the activity of the presynaptic neurons connected to it \citep{Gerstner2002}.
+A postsynaptic neuron may be tuned to detect a specific pattern of presynaptic neuron spike times and represent a prediction of the presence of that spike pattern.
+The initial capacity of a simulated neural network may be insufficient to detect the full number of spike patterns present in presynaptic activity. 
+This thesis explores algorithms for increasing the network capacity through the construction of new postsynaptic neurons.
+
+The processes for calculating synapse weights to a constructed postsynaptic neuron introduced in Chapter~\ref{ch:simulation_expansion_and_stdp_estimation} require the spike time of the postsynaptic neurons before it is constructed.
+Despite not being constructed, spike times of a postsynaptic neuron may be predicted from the set of connected presynaptic neurons that are simulated or have spike times provided.
+This prediction of a postsynaptic spike time may be desired to coincide with a pattern of spikes from presynaptic neurons.
+Therefore, the prediction of a postsynaptic spike time for the constructive algorithm may be considered synonymous with the prediction of a presynaptic spike pattern.
+
+A neural network model may provide the desired times of postsynaptic neuron spikes or the times of presynaptic spike patterns.
+Neuron construction may aim to reproduce desired postsynaptic spike times or aim to detect presynaptic spike patterns.
+This is a type of supervised learning.
+The performance of a constructed neuron may be based on its ability to reproduce the desired relative spike time in response to an associated presynaptic spike pattern.
+
+In the event that desired postsynaptic neuron spike times or presynaptic spike pattern times are not provided, unsupervised methods of prediction are required.
+The presynaptic neurons associated with a spike pattern may have a detectable increase in their activity during that pattern.
+Unsupervised methods for postsynaptic spike time prediction and presynaptic spike pattern detection may focus on detecting elevations in overall presynaptic activity.
+A preliminary approach was to place a threshold on the number of presynaptic spikes in a given time window \citep{Lightheart2013}.
+When the threshold was exceeded, a postsynaptic spike was predicted and construction was performed.
+
+Given the interpretation of neuron construction as a transfer of a neuron from the set of surrounding neurons to the set of simulated neurons (Chapter~\ref{ch:simulation_expansion_and_stdp_estimation}), predictions of postsynaptic spike times are predictions of activity in this surrounding neuron set. 
+The spike times of surrounding postsynaptic neurons could be calculated if those neurons were simulated.
+A prediction of a spike in a set of neurons may be provided by the simulation of an approximation of the set of neurons.
+This chapter introduces the approach of predicting spike times in a set of neurons with the simulation of a single spiking neuron as a proxy.
+
+\begin{figure}
+\centering
+\includegraphics{proxy_neuron_simulation_rev02.pdf}
+\caption{A proxy neuron is simulated as a representative of another set of neurons and used to predict activity in that set. Proxy neuron spikes can be used as a signal to expand the simulated network through neuron construction.}
+\label{fig:proxy_neuron_simulation}
+\end{figure}
+
+
+\section{Proxy Neurons}
+
+Proxy neurons may be designed to represent hypothetical surrounding neurons or to represent surrounding neurons in memory (Figure~\ref{fig:proxy_neuron_simulation}).
+In this thesis, proxy neurons are simulated to predict if any neuron in a set spikes.
+A brief discussion of proxy neurons that predict activity in sets of neurons in memory is provided in Appendix~\ref{appendix:simulation_expansion_set_theory}; otherwise, this is not a topic of investigation in this thesis.
+This section focuses on the design of proxy neurons that approximate hypothetical neurons.
+
+The hypothetical surrounding neurons in a simulation of a biological neural system should be assumed to have the characteristics of the types of neurons that have been experimentally observed in that neural system.
+Simulations in computational neuroscience may investigate mechanisms of behaviour and adaptation in abstract network models with simplified characteristics.
+The design of proxy neurons to represent different classes of neurons in specific neural systems is a topic for future research.
+The development of proxy neurons in this thesis focus on the application in computational studies with homogeneous neuron models.
+
+The surrounding neurons may have characteristics that are required, desired or assumed, and the design of the proxy neuron may aim to represent or reproduce these characteristics.
+Alternatively, the proxy neuron may be designed to give a desired response and then the plausibility of an associated set of neurons in the surrounding network examined. 
+In this chapter, a proxy neuron is designed to predict the presence of a pattern in presynaptic activity that may repeat.
+
+%of the proxy neuron, synapse weights and threshold 
+The proxy neuron development performed here assumes that the onset of a presynaptic spike pattern produces a clear and consistent increase in overall presynaptic activity.
+This condition allows the proxy neuron synapse weights and threshold to be selected to detect this increase.
+
+Synapse weights quantify the bias or sensitivity of the postsynaptic neuron to detecting the activity of presynaptic neurons. 
+Different presynaptic spike patterns may involve different sets of presynaptic neurons.
+Therefore, a proxy postsynaptic neuron with non-uniform synapse weights will be biased in the prediction of spike patterns.
+To reduce this bias, a uniform synapse weight for the proxy neuron is selected.
+Effective numerical values of the synapse weights and the threshold are dependent on simulation conditions.
+
+In simulations of mature networks, most neurons are assumed to have undergone some prior synaptic plasticity.
+A proxy neuron might predict the activity of neurons that are mature and have weights resulting from past plasticity.
+Proxy neurons may also represent the predictions of the past activity of immature neurons.
+The prediction of past spike times of immature neurons may be used in the synapse weight calculations for neuron construction that assume past STDP.
+In this case it should not be expected that the constructed neuron reproduces the  relative spike time of the proxy neuron; the constructed neuron should produce the relative spike time of a neuron that has undergone an equivalent number of STDP updates.
+
+%Properties of the surrounding neurons that are to be represented by the proxy neuron must be factored into the proxy neuron design to produce an accurate prediction of activity.
+%In simulations based on biological neural systems, there may be types of neurons with known profiles for behaviour and connectivity.
+%A proxy neuron may be designed to predict activity for sets of neurons with specified.
+%In simulations of specific behaviours or features of neural systems, the properties of surrounding neurons may have less strict requirements to influence the proxy neuron design.
+%The simulations performed in the remainder of this thesis will assume a neural system with homogeneous neurons.
+%
+
+%According to the mature network assumption (Section~\ref{ch:sease:sec:definitions_assumptions_and_principles}), the postsynaptic neuron added to the network is assumed to have spiked on numerous past repetitions of an observed presynaptic spike pattern.
+%%This assumed activity will have cause the synapse weights to be adapted according to STDP.
+%At the time of the first observation of the presynaptic spike pattern, prior to any significant STDP, the initial weights must have been sufficient to cause the activation of the postsynaptic neuron.
+%Therefore, the proxy neuron simulated to trigger construction may have its weights selected as the initial synapse weights in calculations for construction. 
+%
+%A proxy neuron with the initial synapse weights provides a prediction of the postsynaptic neuron spike time prior to the adaptation of weights through STDP.
+%This spike time can be used for the calculation of relative spike times and synapse weights for construction; however, a simulated postsynaptic neuron is likely to have its relative spike time change as the weights are updated through STDP.
+%The simulations performed in this chapter will investigate the difference in spike times and synapse weights produced through simulations of STDP and neuron construction assuming an equivalent number of STDP updates. 
+
+
+\section{Spike-Triggered Construction}
+
+A proxy neuron spike taken as a prediction of a surrounding neuron spike time may also be taken as a signal to transfer one or more neurons into the simulation (Figure~\ref{fig:proxy_neuron_simulation}).
+Two standard types of constructive algorithm processes were proposed in Chapter~\ref{ch:review_and_analysis_of_literature}: processes for performance evaluation, including conditions for changing the network structure; and processes for parameter calculation and assignment.
+The proxy neuron is simulated as a process for evaluating the neural network performance; proxy neuron spikes are a condition for neuron construction.
+
+The outline of a constructive algorithm that triggers neuron construction in response to a proxy neuron spike is presented in pseudocode (Algorithm~\ref{alg:basic_simulation_expansion}).
+The simulation is described as advancing on update steps; in practice, the simulation of the spiking neural network could be updated in time steps with fixed duration or updated on network events such as neuron spike times.
+The constructive algorithm is not dependent on whether the implementation of the simulation is time driven or event driven.
+
+\begin{algorithm}
+\begin{algorithmic}[1]
+\For{neural network update steps, $t \gets 1,2,3,...,T$},
+  \State Update the neural network
+  \State Update the proxy neuron
+  \If{the proxy neuron spikes}
+    \State Calculate new neuron and synapse parameters
+    \State Add the new neuron and synapses to the network
+  \EndIf
+\EndFor
+\end{algorithmic}
+\caption{Proxy neuron spike-triggered construction}
+\label{alg:basic_simulation_expansion}
+\end{algorithm}
+
+In principle, the constructive algorithm can complete the neuron construction in the same simulation event step as the spike of the proxy neuron (Algorithm~\ref{alg:basic_simulation_expansion}).
+Methods for calculating synapse weights as an estimate of past STDP (developed in Section~\ref{ch:sease:sec:calculating_weights_from_stdp}) allow for presynaptic spikes after the predicted postsynaptic spike to be included in calculations.
+This requires that synapse weight calculations continue until the end of the time window for eligible presynaptic activity or that the neuron construction and calculations are delayed.
+Delaying construction requires the activity of presynaptic neurons to be recorded in memory until the calculation is completed.
+Pseudocode for delayed neuron construction is provided in Algorithm~\ref{alg:delayed_simulation_expansion}.
+The constructive algorithms developed and evaluated in this chapter incorporate this delay to include depressed synapse weights in the parameter calculations.
+
+\begin{algorithm}
+\begin{algorithmic}[1]
+\State \textbf{initialise} construction flag, $c \gets 0$; construction time, $t_{\text{c}} \gets - \infty$
+\For{neural network update steps, $t \gets 1,2,3,...,T$},
+	\State Update the neural network
+	\If{neuron construction flag is set, $c = 1$}
+		\If{$t > t_{\text{c}}$}
+			\State Calculate new neuron and synapse parameters
+			\State Add the new neuron and synapses to the network
+			\State Clear neuron construction flag: $c \gets 0$		
+		\Else
+			\State Record eligible relative spike times, $\Delta t_{\text{proxy},j} \leq T_{-}$
+		\EndIf
+	\Else
+		\State Update the proxy neuron
+		\If{the proxy neuron spikes}
+			\State Record eligible relative spike times, $\Delta t_{\text{proxy},j} > -T_{+}$
+			\State Set neuron construction time: $t_{\text{c}} \gets t + T_{-}$
+			\State Set neuron construction flag: $c \gets 1$
+		\EndIf
+	\EndIf
+\EndFor
+\end{algorithmic}
+\caption{Proxy neuron spike-triggered construction with delay}
+\label{alg:delayed_simulation_expansion}
+\end{algorithm}
+
+The constructive algorithm can incorporate additional performance evaluation processes and conditions for construction and pruning.
+Augmentations of the proxy neuron simulation are investigated in later chapters of this thesis.
+
+
+%The transfer or selection of neurons in memory to simulate using proxy neurons is discussed in Appendix~\ref{appendix:proxies_of_memory_neurons}, but is not a topic of further investigation in this thesis.
+
+%In a constructive algorithm the neuron transferred into the simulation is constructed.
+%The simulation of the proxy neuron is an evaluation of the network activity and proxy neuron spikes are a condition for neuron construction; therefore, in the context of a constructive algorithm, the simulation of the proxy neuron can be considered a process for performance evaluation.
+%The proxy neuron spike triggers the neuron construction and provides a prediction of the postsynaptic spike time for the equations for synapse weight calculation developed in Chapter~\ref{ch:simulation_expansion_and_stdp_estimation}.
+%
+%The simulation of the proxy neuron is an evaluation of the network activity; a proxy neuron spike can be used as an event to trigger processes for neuron construction.
+%Therefore, in the context of a constructive algorithm, the simulation of the proxy neuron can be considered a process for performance evaluation.
+%
+%The prediction of a spike in the surrounding neuron set can be used to trigger the transfer of that set of neurons to the simulated neuron set.
+
+%This basic description of the simulation expansion algorithm does not consider the activity of the neural network after the proxy neuron spike in determining the parameter values of the neuron and synapses added to the network.
+
+
+\section{Simulated Experiments}
+
+Proxy neurons and constructive algorithms that implement them have now been proposed; next, simulated experiments will be described that investigate the performance of these constructive algorithms.
+Network and neuron models have been adapted from a past study of additive STDP resulting in the detection of hidden spike patterns \citep{Masquelier2008a}.
+Detailed pseudocode of the simulation including the constructive algorithm is provided.
+Then the constructed synapse weights and postsynaptic neurons are evaluated in comparison with the synapse weights and spike times resulting from neurons simulated with STDP.
+
+
+\subsection{Aims}
+
+Simulations are performed to investigate the results of neuron construction triggered by the spikes of a proxy neuron representing the activity of surrounding postsynaptic neurons.
+This approach to neuron construction has been developed to be compatible with concepts of simulation expansion and, therefore, compatible with simulations of biological neural networks.
+An aim of the experiments is to examine the difference in outcomes of neurons constructed assuming past activity and STDP and the result of an equivalent neuron simulation with STDP.
+
+Specifically, the experimental results are collected to compare synapse weights resulting from neurons simulation with STDP and neuron construction (extending the investigation of STDP estimation presented in Chapter~\ref{ch:validation_of_stdp_estimation}).
+Potentiation of synapses reduces postsynaptic spike latencies to the same presynaptic activity; therefore, simulated neurons and constructed neurons are also compared for subsequent spike latencies relative to the onset of a repeating pattern.
+Experiments are repeated for presynaptic spike patterns with increasing background spike rates and the effects on synapse weights and postsynaptic spike times are examined. % generated as Poisson processes
+Sufficient equivalence in the neurons resulting from simulation and construction may also be obtained in the event that there is a low disparity in the spike latency of neurons.
+
+
+\subsection{Network Structure and Presynaptic Activity}
+
+The network (Figure~\ref{fig:network_architecture_proxy_sim}) has the same general structure as used in the validation of STDP estimates and in the past study of additive STDP \citep{Masquelier2008a}.
+The simulation of the predefined postsynaptic neuron and STDP has been performed concurrently with the proxy neuron simulation and neuron construction; however, the postsynaptic neurons do not interact.
+The network has $|J| = n_{\text{pre}} = 2000$ presynaptic neurons with half selected to repeat a spike pattern, $n_{\text{pattern}}=1000$.
+Simulations are initialised with one predefined postsynaptic neuron ($|I| = n_{\text{post}} = 1$) that is based on the spike response model \citep{Gerstner2002, Masquelier2008a} and is updated using an event-driven update cycle (Section~\ref{ch:pnsfe:sec:synapse_and_postsynaptic_neuron_model}).
+Simulations are also initialised with one proxy neuron given the same model and parameters as the predefined postsynaptic neuron in the STDP simulations.
+%The input synapse weights to the proxy neuron are kept constant.
+
+\begin{figure}
+\centering
+\includegraphics{network_architecture_proxy_sim_20180601.pdf}
+\caption{Network architecture for proxy neuron simulations. Simulations start with one proxy postsynaptic neuron ($n_{\text{proxy}}=1$) and one standard postsynaptic neuron ($|I|=1$). The activity of the $|J|=2000$ presynaptic neurons is pregenerated. The proxy neuron triggers construction and adds neurons to the postsynaptic neuron set ($I$). }
+\label{fig:network_architecture_proxy_sim}
+\end{figure}
+
+Presynaptic neuron activity is generated stochastically prior to the simulation of the postsynaptic neuron and STDP.
+Figure~\ref{fig:pns_presynaptic_activity_example} presents an example of a segment of the presynaptic activity.
+Presynaptic neuron activity is generated for $21$ repetitions of a \SI{200}{\milli\second} segment (total simulation time of \SI{4.2}{\second}).
+The first \SI{100}{\milli\second} of each segment is pure background activity, the next \SI{20}{\milli\second} contains the repeating presynaptic spike pattern and the remaining \SI{80}{\milli\second} is pure background activity. 
+The delay between repetitions of the presynaptic spike pattern reduces the interference of the earlier spike pattern on the STDP.
+
+\begin{figure}
+\centering
+\includegraphics{fig_ps_example_presynaptic_activity_rb10.pdf}
+\caption{An example of presynaptic activity in a \SI{200}{\milli\second} segment. The first \SI{100}{\milli\second} is background activity (\SI{10}{\hertz} in this example), the next \SI{20}{\milli\second} contains the spike pattern, and the segment ends with another \SI{80}{\milli\second} of background activity. The figure shows activity for $100$ of the $2000$ presynaptic neurons to improve the visibility of individual spikes. The neurons displayed are in the same proportion as the overall simulation: $50\%$ of neurons repeat pattern spikes, $50\%$ of neurons only produce noise.}
+\label{fig:pns_presynaptic_activity_example}
+\end{figure}
+
+The number of presynaptic spikes in the repeating pattern was selected to reliably produce a single spike in the postsynaptic neuron.
+The repeating spike pattern is composed of $G_{\text{pattern}}=1600$ spikes spread across all neurons involved in the pattern ($n_{\text{pattern}}=1000$) for the duration of the pattern (\SI{0.02}{\second}).
+The repeating presynaptic spike pattern is generated in a number of steps:
+\begin{enumerate}
+	\item Pattern neurons are assigned one spike at a random time (uniform probability) in the \SI{20}{\milli\second} pattern time ($1000$ spikes). 
+	\item The remaining $600$ pattern spikes are assigned randomly (uniform probability) to the pattern neurons and given a random time in the \SI{20}{\milli\second} pattern time.
+	\item These spike times form the base of the spike pattern in each of the $21$ segments with zero-mean, \SI{1}{\milli\second}-standard deviation Gaussian noise added to each spike time.
+\end{enumerate}
+The precise repetition of relative spike times has been observed in biological neural networks \citep{Masquelier2012}; the addition of Gaussian noise to spike times is included to accommodate potential variability.
+
+This process of generating presynaptic spike times is a simplification of the process used in the past study of STDP \citep{Masquelier2008a}.
+The past study generated presynaptic spike times with an average spike rate of \SI{64}{\hertz} over all of the neurons.
+The repeating spike pattern was concealed to prevent it from producing a consistent change in the overall activity of presynaptic neurons compared to periods of pure noise spikes.
+The simulations presented in this chapter assume that significant spike patterns are associated with a detectable change in the overall presynaptic activity.
+Therefore, the addition of background neuron activity is applied as an additive noise.
+
+The random background activity of a presynaptic neuron may be modelled as a Poisson process.
+Background presynaptic activity at a rate of \SI{25}{\hertz} had a significant probability of causing multiple postsynaptic neuron spikes times during the presynaptic spike pattern.
+This complicates comparison of the performance of constructed neurons and neurons simulated with STDP; therefore, background activity was limited to \SI{20}{\hertz}.
+Batches of simulations were performed for background Poisson process rates, $r_{b} = $ \SIlist{0;10;20}{\hertz}.
+
+Spike times for background activity were generated in $1 \text{ms}$ time steps up to the total simulation time of $4.2$ seconds.
+A discrete approximation of a Poisson process calculates the probability of a neuron spiking in a time step as the neuron rate parameter multiplied by the time step length, $r_{b} \cdot \Delta t$.
+A random number, \texttt{rand}, with uniform probability in $[0,1]$ is computer-generated for each neuron in each time step and compared with the calculated probability of a spike, $r_{b} \cdot \Delta t > \texttt{rand}$.
+Neurons with a random number that satisfies the comparison emit a spike within that $1 \text{ms}$ time step.
+The exact time of each spike is generated at random with a uniform probability in that step.
+The number of neurons and parameters for presynaptic activity are summarised in Table~\ref{tab:network_and_presynaptic_activity_parameters}.
+
+\begin{table}
+\caption{Network and presynaptic activity parameters.}
+\label{tab:network_and_presynaptic_activity_parameters}
+\centering
+%\vspace{0.2cm}
+\begin{tabular}{l c}
+\hline
+$n_{\text{pre}}$ & $2000$ \tabularnewline
+$n_{\text{pattern}}$ & $1000$ \tabularnewline
+$n_{\text{post}}$ & $1$ \tabularnewline
+$n_{\text{proxy}}$ & $1$ \tabularnewline
+$G_{\text{pattern}}$ & $1600$ \tabularnewline
+$r_{b}$ & \SIlist{0;10;20}{\hertz} \tabularnewline
+\hline
+\end{tabular}
+\end{table}
+
+
+\subsection{Synapse and Postsynaptic Neuron Model}
+\label{ch:pnsfe:sec:synapse_and_postsynaptic_neuron_model}
+
+Simulations are performed by applying the generated presynaptic activity to the postsynaptic neuron.
+The postsynaptic neuron model implemented in simulations is a reproduction of the model described in the past study of STDP \citep{Masquelier2008a}.
+The spike response neuron model treats the change in postsynaptic potential in response to a presynaptic spike as a time-dependent function,
+\begin{equation}
+	\epsilon(t-t_{j}) = K \cdot \Big( \exp \Big( - \frac{t-t_{j}}{\tau_{m}} \Big) - \exp \Big( - \frac{t-t_{j}}{\tau_{s}} \Big) \Big) \cdot \Theta(t-t_{j}).
+	\label{eq:pns_epsp}
+\end{equation}
+The difference of exponentials with time constants $0 < \tau_{s} < \tau_{m}$ produces a smooth rise and fall in the postsynaptic potential (Figure~\ref{fig:pns_epsp}).
+The Heavyside step-function, $\Theta(t-t_{j})$, sets the value of the function to zero until the time of the presynaptic spike $t_{j}$.
+The constant $K$ is selected to ensure $\max_{\, t} \epsilon(t - t_{j}) = 1$.
+This postsynaptic potential function is multiplied by the synapse weight, $w_{i,j}(t_{j}) \in [0, 1]$, to determine the maximum contribution of presynaptic spike.
+The simulations presented in this chapter had all synapse weights initialised with a value of $w_{i,J}(0) = 0.5$.
+
+\begin{figure}[t]
+\centering
+\includegraphics{fig_ps_epsp.pdf}
+\caption{The function for the excitatory postsynaptic potential (EPSP) in response to a spike from presynaptic neuron $j$. This is a graphical representation of Equation~\ref{eq:pns_epsp}, the function for $\epsilon(t-t_{j})$, with $t_{j}=\SI{10}{\milli\second}$, $\tau_{m} = \SI{10}{\milli\second}$, $\tau_{s}=\SI{2.5}{\milli\second}$ and $K=(4^{4/3})/3$.}
+\label{fig:pns_epsp}
+\end{figure}
+
+Postsynaptic spikes occur when a threshold for membrane potential, $\theta$, is exceeded and are described by a similar time-dependent function,
+\begin{align}
+	\eta(t-t_{i}) = ~& \theta \cdot \Big[ K_{1} \cdot \exp \Big(  - \frac{t-t_{i}}{\tau_{m}} \Big) \nonumber \\ 
+	& - K_{2} \cdot \Big[  \exp \Big( - \frac{t-t_{i}}{\tau_{m}} \Big) - \exp \Big( - \frac{t-t_{i}}{\tau_{s}} \Big) \Big] \Big] \cdot \Theta(t-t_{i}).
+	\label{eq:pns_postsynaptic_spike}
+\end{align}
+The constants $K_{1}=2$ and $K_{2}=4$, giving this function has an initial value $\eta(0) = 2 \cdot \theta$. 
+Without other input, the postsynaptic potential quickly decays to below the resting threshold (hyperpolarisation) before gradually settling at the resting value (Figure~\ref{fig:pns_postsynaptic_spike}) 
+
+The total postsynaptic potential is a summation of the most recent postsynaptic spike and contributions of presynaptic spikes since the last postsynaptic spike,
+\begin{equation}
+	p(t) = \eta(t-t_{i}) + \sum_{j \in J,\; t_{i}<t_{j} < t} w_{i,j} \cdot \epsilon(t-t_{j}).
+\end{equation}
+
+\begin{figure}[t]
+\centering
+\includegraphics{fig_ps_postsynaptic_spike.pdf}
+\caption{The postsynaptic potential is increased linearly up to the threshold ($\theta=500$) then the potential changes according the equation for a postsynaptic spike. The injected current, $c(t)$, is assumed to control the postsynaptic potential from $t=\SI{0}{\milli\second}$ to \SI{10}{\milli\second} and then let the potential change freely. The postsynaptic potential from the spike time $t_{i}=\SI{10}{\milli\second}$ is a graphical representation of Equation~\ref{eq:pns_postsynaptic_spike}, the function for $\eta(t-t_{i})$, with $\tau_{m} = \SI{10}{\milli\second}$ and $\tau_{s}=\SI{2.5}{\milli\second}$.}
+\label{fig:pns_postsynaptic_spike}
+\end{figure}
+
+The simulations performed were event driven: the postsynaptic neuron model is updated at presynaptic spike times.
+The postsynaptic neuron is implemented with two variables for postsynaptic potential, one for each time constant, with their sum giving the membrane potential,
+\begin{equation}
+	p_{i}(t) = p_{m,i}(t) + p_{s,i}(t).
+	\label{eq:pns_total_potential}
+\end{equation}
+The steps in a simulation update cycle are:
+\begin{enumerate}
+  \item The next presynaptic spike time is selected and the change in simulation time is calculated (Equation~\ref{eq:sim_time_step}).
+  \item Postsynaptic neuron potential variables receive an exponential decay update for the change in time (Equations~\ref{eq:pns_potential_decay_m} and \ref{eq:pns_potential_decay_s}).
+  \item If the postsynaptic neuron potential is above the activation threshold:
+	\begin{enumerate} 
+		\item The postsynaptic neuron has potential variables set to spike values (Equations~\ref{eq:pns_activation_m} and \ref{eq:pns_activation_s}).
+		\item Synapses to spiking postsynaptic neurons receive a positive weight update according to the STDP model (Equation~\ref{eq:sease_stdp_update_p}).
+	\end{enumerate}
+  \item Synapses from the neuron with the current presynaptic spike time receive a negative weight update according to the STDP model (Equation~\ref{eq:sease_stdp_update_n}).
+  \item Postsynaptic neuron potential variables are increased in proportion to the weight of the synapse from the spiking presynaptic neuron (Equations~\ref{eq:pns_epsp_m} and \ref{eq:pns_epsp_s}).
+\end{enumerate} 
+This sequence is incorporated into the update equations using the infinitesimal time, $\varepsilon$, to denote times before or after the presynaptic neuron spike times, that is, $t^{(G)}_{J}-\varepsilon$ and $t^{(G)}_{J}+\varepsilon$.
+The times $t^{(G-1)}_{J}$ and $t^{(G)}_{J}$ are consecutive spikes in the population of presynaptic neurons $J$.
+The change in simulation time between presynaptic spikes is calculated as 
+\begin{equation}
+	\Delta t^{(G,G-1)}_{J} = t^{(G)}_{J} - t^{(G-1)}_{J}.	\label{eq:sim_time_step}
+\end{equation}
+
+After the initial step of selecting the next presynaptic neuron spike as an event time, the potential variables of the postsynaptic neuron undergo exponential decay with time constants $\tau_{m}$ and $\tau_{s}$,
+\begin{subequations}
+  \begin{align}
+    p_{m,i}(t^{(G)}_{J}-\varepsilon) &= p_{m,i}(t^{(G-1)}_{J}) \cdot \exp(- \Delta t^{(G,G-1)}_{J} / \tau_{m}), \label{eq:pns_potential_decay_m} \\
+    p_{s,i}(t^{(G)}_{J}-\varepsilon) &= p_{s,i}(t^{(G-1)}_{J}) \cdot \exp(- \Delta t^{(G,G-1)}_{J} / \tau_{s}). \label{eq:pns_potential_decay_s}
+  \end{align}
+\end{subequations}  
+The decay of potential is assumed to have occurred in the interval up to an infinitesimal time prior to the presynaptic neuron spike time, $t^{(G)}_{J}-\varepsilon$.
+Note that the potential variables are often different polarities and magnitudes; therefore, the exponential decay may result in an increase or decrease in the overall neuron potential (the sum of the potential variables).
+
+After calculating the decay of the potential variables the total potential of the postsynaptic neuron is calculated (Equation~\ref{eq:pns_total_potential}) for $t = t^{(G)}_{J}-\varepsilon$.
+A postsynaptic neuron spike occurs if the total potential exceeds the threshold
+\begin{equation}
+	p_{i}(t^{(G)}_{J}-\varepsilon) > \theta.
+\end{equation}
+The threshold value $\theta = 500$ has been replicated from the past study \citep{Masquelier2008a}.
+
+Postsynaptic neuron spikes are implemented in simulation by setting the potential variables to values given by constant scaling factors and the threshold value,
+\begin{subequations}
+  \begin{align}
+  p_{m,i}(t^{(G)}_{J}) &= p_{m,\text{spike}} = (K_{1} - K_{2}) \cdot \theta, \label{eq:pns_activation_m} \\
+  p_{s,i}(t^{(G)}_{J}) &=  p_{s,\text{spike}} = K_{2} \cdot \theta. \label{eq:pns_activation_s}
+  \end{align}
+\end{subequations}
+The scaling factors $K_{1}=2$ and $K_{2}=4$ have values taken from the previous study \citep{Masquelier2008a}, giving $p_{m,\text{spike}}=-2 \cdot \theta$ and $p_{s,\text{spike}}=4 \cdot \theta$.
+The model in the previous work and the reproduction include an activation refractory period $t_{\text{ref}}=\SI{1}{ms}$ that prevents the spike in postsynaptic neuron potential from immediately triggering another spike.
+
+The nearest-neighbour model of additive STDP described in Section~\ref{ch:sease:sec:spike_timing_dependent_plasticity} is implemented here.
+The amplitude parameters for the positive and negative plasticity curves take values $A_{+} = 0.03125$ and $A_{-} = 0.85 \cdot A_{+}$, respectively.
+The rate of curve decay is given by the time constants $\tau_{+} = \SI{16.8}{\milli\second}$ and $\tau_{-} = \SI{33.7}{\milli\second}$.
+These values have been reproduced from the past study of STDP \citep{Masquelier2008a}.
+For brevity, a detailed description of the additive STDP model is not reproduced here.
+
+If the postsynaptic neuron spikes and it is the first since the last presynaptic spike of neuron $j$ at time $t^{(g-1)}_{j}$ (it is the nearest neighbour), a positive change in the synapse weight occurs,
+\begin{equation}
+	w_{i,j}(t^{(G)}_{J}) =  \min(w_{\max}, w_{i,j}(t^{(G)}_{J}-\varepsilon) + \Delta w^{(f,g-1)}_{i,j}). \label{eq:pns_stdp_positive}
+\end{equation}
+If the spike from the presynaptic neuron $j$ at time $t^{(g)}_{j}=t^{(G)}_{J}$ is the first since the last postsynaptic neuron spike, a negative change in the synapse weight occurs,
+\begin{equation}
+	w_{i,j}(t^{(G)}_{J}+\varepsilon) =  \max(w_{\min}, w_{i,j}(t^{(G)}_{J}) + \Delta w^{(f,g)}_{i,j}). \label{eq:pns_stdp_negative}
+\end{equation}
+
+A spike from presynaptic neuron $j$ makes a contribution to the slow decaying variable ($p_{m,i}(t)$) and the fast decaying variable ($p_{s,i}(t)$),
+\begin{subequations}
+  \begin{align}
+    p_{m,i}(t^{(G)}_{J}+\varepsilon) &= p_{m,i}(t^{(G)}_{J}) + K \cdot w_{i,j}(t^{(G)}_{J}+\varepsilon), \label{eq:pns_epsp_m} \\
+    p_{s,i}(t^{(G)}_{J}+\varepsilon) &= p_{s,i}(t^{(G)}_{J}) - K \cdot w_{i,j}(t^{(G)}_{J}+\varepsilon). \label{eq:pns_epsp_s}
+  \end{align}
+\end{subequations}
+The value of $K=(4^{4/3})/3$ can be calculated by solving the postsynaptic potential function $\max_{\, t} \epsilon(t)=1$ for $\tau_{m}=\SI{10}{\milli\second}$ and $\tau_{s} = \SI{2.5}{\milli\second}$.
+This concludes a simulation update cycle.
+The simulation repeats this update cycle with the next presynaptic spike and continues until all presynaptic spikes have been processed.
+The parameters for the synapse, postsynaptic neuron, and STDP models are summarised in Table~\ref{tab:synapse_postsynaptic_neuron_and_stdp}.
+
+\begin{table}
+\caption{Summary of synapse, postsynaptic neuron, and STDP model parameter values that appear in equations. These values are reproduced from a past computational study of STDP \citep{Masquelier2008a} and were developed to approximate findings in biological experiments.}
+\label{tab:synapse_postsynaptic_neuron_and_stdp}
+\centering
+%\vspace{0.2cm}
+\begin{tabular}{l c}
+\hline
+$w_{\text{min}}$	& $0$ \tabularnewline
+$w_{\text{max}}$	& $1$ \tabularnewline
+$w_{J}(0)$			& $0.5$ \tabularnewline
+$\tau_{m}$			& \SI{10}{\milli\second} \tabularnewline
+$\tau_{s}$			& \SI{2.5}{\milli\second} \tabularnewline
+$\theta$				& $500$ \tabularnewline
+$K$					& $(4^{4/3})/3$ \tabularnewline
+$K_{1}$				& $2$ \tabularnewline
+$K_{2}$				& $4$ \tabularnewline
+$p_{m,\text{spike}}$	& $-2 \cdot \theta$ \tabularnewline
+$p_{s,\text{spike}}$	& $4 \cdot \theta$ \tabularnewline
+$t_{\text{ref}}$		& \SI{1}{\milli\second} \tabularnewline
+$A_{+}$				& $0.03125$ \tabularnewline 
+$A_{-}$				& $0.85 \cdot A_{+}$ \tabularnewline
+$\tau_{+}$			& \SI{16.8}{\milli\second} \tabularnewline
+$\tau_{-}$			& \SI{33.6}{\milli\second} \tabularnewline
+\hline
+\end{tabular}
+\end{table}
+
+In an event-driven simulation that only updates at presynaptic spike times, it is possible that the postsynaptic potential could rise above the threshold and fall back below the threshold between updates.
+This is potentially true of time driven simulations as well; in practice, however, the time steps are selected to be short enough that missing a postsynaptic spike in this way has very low likelihood.
+Similarly, if the time between update events (presynaptic neuron spikes) is short enough, a postsynaptic spike is unlikely to be missed.
+
+The simulations performed have an expected time between presynaptic spikes of $0.0125 \text{ms}$ during the spike pattern for zero background activity.
+The presynaptic activity and postsynaptic neuron variables have been selected to ensure that the postsynaptic neuron will only spike once during each repetition of the presynaptic spike pattern. 
+The probability of an additional postsynaptic spike occurring is considered negligible due to post-spike hyperpolarisation.
+
+
+\subsection{Proxy Neuron Simulation and Neuron Construction}
+\label{ch:pnsfe:sec:proxy_neuron_simulation_and_neuron_construction}
+
+A proxy neuron is simulated and its spikes are used as the condition to trigger neuron construction and to provide a prediction of a postsynaptic spike time for synapse weight calculations.
+The proxy neuron is updated in the same simulation cycle as a standard postsynaptic neuron; however, the proxy neuron synapses do not experience STDP and the potential is not updated during neuron construction.
+
+The proxy neuron potential variables receive decay updates and contributions from presynaptic spikes.
+If the proxy neuron spikes, construction is triggered and the proxy neuron potential variables are reset to the resting values (not the spike values).
+Neuron construction is delayed to record the activity of presynaptic neurons after the predicted postsynaptic spike time and calculate the depression of those connections (Algorithm~\ref{alg:delayed_simulation_expansion}).
+
+In a biological neural network, spike patterns may coincide or overlap.
+For the simplification of analysis, the simulations investigate the case of a single repeating spike pattern without overlaps.
+The simulation of the proxy neuron is paused during construction under the assumption that spike patterns of interest will not overlap and to prevent the simultaneous construction of multiple neurons.
+Simulation updates of the proxy neuron resume at the completion of weight calculations and neuron construction.
+
+The synapse weights to the proxy neuron are kept constant to prevent spike pattern detection becoming biased to specific presynaptic neurons.
+Given that the proxy neuron is a generalised model of untuned postsynaptic neurons, the synapse weights are set to the initial value of the predefined postsynaptic neurons, that is, $w_{\text{proxy},J} = 0.5$.
+All other parameter values of the proxy neuron are equal to those of the predefined postsynaptic neurons (see Table~\ref{tab:synapse_postsynaptic_neuron_and_stdp}).
+
+The process for synapse weight calculation implemented is the estimation of specific numbers of iterations of additive STDP (Section~\ref{ch:sease:sec:m_iterations_addstdp}).
+The window of eligible presynaptic activity is limited to ensure that the delayed construction completes in finite time.
+Presynaptic spikes must occur within a window around the proxy neuron spike time, $t_{J} \in [t_{\text{proxy}} - T_{+}, t_{\text{proxy}} + T_{-}]$. 
+The values $T_{+} = 3 \cdot \tau_{+} = 50.4 \text{ms}$ and $T_{-} = 2 \cdot \tau_{-} = 67.4 \text{ms}$ have been selected to ensure that the eligibility window ends and construction completes before the start of the next pattern repetition.
+The calculations of synapse weight are performed for a selection of iteration numbers, $M =$ \numlist{1;5;10;15;20}.
+
+The proxy neuron and constructive algorithm parameters are summarised in Table~\ref{tab:proxy_neuron_and_constructive_algorithm_parameters}.
+A pseudocode summary of the simulation update cycle with proxy neuron simulation and neuron construction is provided as Algorithm~\ref{alg:proxy_neuron_sim_expansion}.
+
+\begin{table}
+\caption{Proxy neuron and constructive algorithm parameters.}
+\label{tab:proxy_neuron_and_constructive_algorithm_parameters}
+\centering
+%\vspace{0.2cm}
+\begin{tabular}{l c}
+\hline
+$w_{\text{proxy},J}$ & $0.5$ \tabularnewline
+$M$ & \numlist{1;5;10;15;20} \tabularnewline
+$T_{+}$ & \SI{50.4}{\milli\second} \tabularnewline
+$T_{-}$ & \SI{67.4}{\milli\second} \tabularnewline
+\hline
+\end{tabular}
+\end{table}
+
+
+\begin{algorithm}
+\begin{algorithmic}[1]
+\State \textbf{initialise} construction flag, $c \gets 0$; construction time, $t_{\text{c}} \gets -\infty$; neural network parameters, $p_{m,i}$, $p_{s,i}$, $p_{m,\text{proxy}}$, $p_{s,\text{proxy}}$, $\theta$, etc
+\For{$t \gets t^{(1)}_{J}, t^{(2)}_{J}, t^{(3)}_{J}, \dots ,  t^{(G-1)}_{J}, t^{(G)}_{J}, \dots, t^{(\Omega)}_{J}}$
+	\State Find change in simulation time, $t = t^{(G)}_{J}$, $\Delta t \gets t^{(G)}_{J} - t^{(G-1)}_{J}$
+	\If{neuron construction flag is set, $c = 1$}
+		\If{$t > t_{\text{c}}$}
+			\State Calculate synapse weights (Section~\ref{ch:sease:sec:m_iterations_addstdp})
+			\State Add the new neuron and synapses to the network
+	 		\State Clear neuron construction flag: $c \gets 0$
+	 	\ElsIf{current presynaptic spike is nearest, $t^{(g-1)}_{j} < t_{\text{proxy}} \leq t^{(g)}_{j} = t$}
+			\State Record relative spike time: $\Delta t^{(g)}_{\text{proxy},j} \gets t^{(g)}_{j} - t_{\text{proxy}}$
+		\EndIf
+    \Else
+		\State Update proxy neuron variable decay (Equations~\ref{eq:pns_potential_decay_m} and \ref{eq:pns_potential_decay_m})
+		\If{proxy neuron spikes, $p_{\text{proxy}} > \theta$}
+			\State Reset proxy neuron potential: $p_{m,\text{proxy}} \gets 0$ and $p_{s,\text{proxy}} \gets 0$
+			\State Record proxy neuron spike time: $t_{\text{proxy}} \gets t$
+			\State Record nearest presynaptic spike times: $\Delta t^{(g-1)}_{\text{proxy},j} \gets t^{(g-1)}_{j} - t$, $\forall j \in J$, $t - T_{+} \leq t^{(g-1)}_{j} < t \leq t^{(g)}_{j}$
+			\State Set the neuron construction time: $t_{\text{c}} \gets t + T_{-}$
+			\State Set neuron construction flag: $c \gets 1$
+		\Else
+			\State Add presynaptic spike to proxy neuron (Equations~\ref{eq:pns_epsp_m} and \ref{eq:pns_epsp_s})
+		\EndIf  
+	\EndIf
+	\State Update postsynaptic variable decay (Equations~\ref{eq:pns_potential_decay_m} and \ref{eq:pns_potential_decay_m})
+	\If{postsynaptic neuron spikes, $p_{i} > \theta$}
+		\State Set postsynaptic potential and refractoriness: $p_{m,\text{spike}}$, $p_{s,\text{spike}}$, and $t_{\text{ref}}$
+		\State Positive synapse weight update (Equation~\ref{eq:pns_stdp_positive})
+	\EndIf
+	\State Negative synapse weight update (Equation~\ref{eq:pns_stdp_negative})
+	\State Add presynaptic spike to postsynaptic potential (Equations~\ref{eq:pns_epsp_m} and \ref{eq:pns_epsp_s})
+\EndFor
+\end{algorithmic}
+\caption{Event-driven simulation with spike-triggered construction.}
+\label{alg:proxy_neuron_sim_expansion}
+\end{algorithm}
+
+
+\subsection{Data Collection and Analysis}
+
+The delay or spike latency of postsynaptic neurons is measured relative to the start of the repeating presynaptic spike pattern in each segment of presynaptic activity (\SI{100}{\milli\second} into each segment of presynaptic activity, see Figure~\ref{fig:pns_presynaptic_activity_example}).
+Spike latencies and synapse weights of constructed postsynaptic neuron and predefined postsynaptic neurons updated through STDP are collected and compared.
+Close agreement between the spike latencies of constructed neurons and the spike latencies of predefined neurons updated through STDP is evidence of the compatibility of neuron construction in simulations of neurons with STDP.
+
+Simulations are performed with three values of background spike activity, $r_{b} =$ \SIlist{0;10;20}{\hertz}.
+For each background activity rate, one hundred sets of presynaptic activity are generated and used to simulate activity in predefined postsynaptic neurons and to construct postsynaptic neurons. 
+Each set of generated presynaptic activity includes $21$ repetitions of a spike pattern.
+
+Predefined postsynaptic neurons have synapses updated through STDP with spike latencies and synapse weights recorded at the end of each repetition of the spike pattern.
+With one predefined postsynaptic neuron in each of the $100$ simulations for each rate of background activity, $100$ spike latencies are recorded for each number of presynaptic spike pattern repetitions and set of STDP updates.
+The initial input synapse weights of predefined postsynaptic neurons is provided; synapse weights are recorded after each presynaptic activity segment providing $100 \times 2000 = \num{2e5}$ data points for each number of spike pattern repetitions.
+
+Simulations with neuron construction are initialised with one proxy neuron.
+For each proxy neuron spike, neurons are constructed for each specified number of iterations of STDP updates used in weight calculations, $M =$ \numlist{1;5;10;15;20}.
+Synapse weights for construction are calculated and recorded in each simulation for each repetition of the presynaptic spike pattern.
+This provides $100 \times 21 \times 2000 = \num{4.2e6}$ recorded synapse weights for each specified number of STDP updates ($M$).
+
+After construction, the postsynaptic neurons are simulated for the next segment of presynaptic activity to obtain a spike latency.
+The number of spike latencies recorded for each value of $M$ is $100 \times 20 = 2000$.
+The spike latency of the proxy neuron is also recorded for each repetition of the spike pattern giving $100 \times 21 = 2100$ values.
+The spike latencies of predefined neurons and constructed neurons are presented and compared using box plots.
+
+The synapse weights produced through STDP updates and neuron construction form irregular distributions; therefore, the distributions of synapse weights have been presented with histograms.
+For brevity, synapse weight distributions are only presented for synapses constructed with specified iterations, $M = 10$ and $20$, and for the synapses of predefined postsynaptic neurons updated from $10$ and $20$ iterations of the \SI{200}{\milli\second} segment of presynaptic activity.
+
+The modification of synapse weights due to additive STDP is expected to result in a decrease in the postsynaptic spike time relative to the start of the presynaptic spike pattern \citep{Masquelier2008a}.
+A decreasing postsynaptic spike time may result in a change in the order presynaptic and postsynaptic spikes and affect future STDP updates.
+Examples of the trajectory of individual synapse weights are presented to demonstrate the impact of changing spike latency on STDP updates (an effect neglected in synapse weight calculations for construction).
+
+Simulations have been performed in \textsc{Matlab} R2016a. %\textsuperscript{\textregistered} 
+
+
+\subsection{Simulation Results}
+\label{ch:pnsfe:sec:simulation_and_results}
+
+Postsynaptic neurons demonstrated a decreasing spike time latency relative to the start of the presynaptic spike pattern for increasing STDP updates (Figure~\ref{fig:ps_spike_times_rb00}).
+Increasing background presynaptic spike rates produced an overall reduction in the spike latencies (Figures~\ref{fig:ps_spike_times_rb10} and \ref{fig:ps_spike_times_rb20}).
+The spike latencies of constructed postsynaptic neurons closely tracked the latencies of predefined neurons that had received an equivalent number of STDP updates.
+For the background spike rate of \SI{0}{\hertz} the constructed neurons had median, first quartile and third quartile values for spike latency at most \SI{0.5}{\milli\second} earlier than predefined neurons simulated with STDP (observed at $20$ iterations).
+For background rates of \SI{10}{\hertz} and \SI{20}{\hertz} the majority of differences in spike latency statistics were less than \SI{0.1}{\milli\second}.
+
+%postsynaptic neuron spike times
+% background rate, r_b = 0Hz
+\begin{figure}[t]
+\centering
+\includegraphics{fig_ps_spike_times_rb00_rev02.pdf}
+\caption{Box plots of postsynaptic spike latencies relative to the start of the repeating presynaptic spike pattern with zero background activity, $r_{b}=$ \SI{0}{\hertz}. Black boxes indicate statistics of the proxy neuron spike times ($2100$ spikes at $0$ STDP updates) and constructed neuron spike times ($2000$ spikes at each $M=$ \numlist{1;5;10;15;20}). The grey bars indicate statistics of the spike times of predefined postsynaptic neurons simulated with STDP ($100$ spikes at each STDP update value). The box middle lines indicate the median values, the bottom lines (or bar edges) indicate the first quartile values, and the top lines (or bar edges) indicate the third quartile values. The maximum and minimum spike times are indicated with a diamond and centre dot (proxy and constructed neurons) or a cross (neurons simulated with STDP). }
+\label{fig:ps_spike_times_rb00}
+\end{figure}
+
+% background rate, r_b = 10Hz
+\begin{figure}
+\centering
+\includegraphics{fig_ps_spike_times_rb10_rev02.pdf}
+\caption{Box plots of postsynaptic spike latencies relative to the pattern start time for predefined neurons simulated with STDP and neurons constructed with estimated STDP (background activity, $r_{b}=$ \SI{10}{\hertz}). See Figure~\ref{fig:ps_spike_times_rb00} for a detailed description of the box plots.}
+\label{fig:ps_spike_times_rb10}
+\end{figure}
+
+% background rate, r_b = 20Hz
+\begin{figure}
+\centering
+\includegraphics{fig_ps_spike_times_rb20_rev02.pdf}
+\caption{Box plots of postsynaptic spike latencies relative to the pattern start time for predefined neurons simulated with STDP and neurons constructed with estimated STDP (background activity, $r_{b}=$ \SI{20}{\hertz}). See Figure~\ref{fig:ps_spike_times_rb00} for a detailed description of the box plots.}
+\label{fig:ps_spike_times_rb20}
+\end{figure}
+
+The decrease in postsynaptic neuron spike latency is a result of STDP increasing synapse weights.
+The decrease in postsynaptic spike time relative to the spike pattern start will cause some presynaptic spikes to transition from occurring before (and the synapse receiving positive updates) to occurring after the postsynaptic spike (and the synapse receiving negative updates).
+The proxy neuron has constant synapse weights, however, and does not experience a decrease in spike latency over the course of the simulation.
+This can result in different outcomes for individual synapse weights.
+Individual synapse weights that result from the simulation of STDP and from construction in a simulation with background activity $r_{b}=$ \SI{10}{\hertz} are presented in Figure~\ref{fig:ps_synapse_updates_rb10}.
+
+% background rate, r_b = 10Hz
+\begin{figure}
+\centering
+\includegraphics{fig_ps_synapse_updates_rb10.pdf}
+\caption{Examples of individual synapse weights changing during STDP simulation (grey crosses) and constructed synapse weights (black dots) for the same presynaptic neuron activity (including \SI{10}{\hertz} background activity). Synapses from presynaptic neurons involved in the repeating pattern are shown in axes labelled A-F. The change in synapse weights through STDP is affected by the decreasing latency of postsynaptic spikes. In C, D, and F synapse weights with STDP show initial positive or random changes before being depressed. The constructed synapse weights have variation caused by random fluctuations in presynaptic and proxy neuron spike times. Synapses from presynaptic neurons that only produce background activity are shown in axes labelled G and H.}
+\label{fig:ps_synapse_updates_rb10}
+\end{figure}
+
+In the event that the presynaptic and postsynaptic spikes do not change order, the constructed synapse weights can be expected to have a distribution with the same trend resulting from STDP (for example, Figure~\ref{fig:ps_synapse_updates_rb10}A and B).
+When STDP results in a change in the order of presynaptic and postsynaptic spikes, the STDP updates become negative while constructed synapse weights remain in a potentiated distribution (for example, Figure~\ref{fig:ps_synapse_updates_rb10}C).
+When the spike times of the presynaptic neuron and proxy postsynaptic neuron fluctuate around a similar value, the constructed synapse weights can split into potentiated and depressed modes (for example, Figure~\ref{fig:ps_synapse_updates_rb10}D). 
+A postsynaptic neuron simulated with STDP under the same initial condition results in a decrease in postsynaptic spike latency and eventual depression of the synapse.
+
+When the presynaptic neuron spikes twice, once before and once after the postsynaptic spike, the synapse weight updates may approximately cancel.
+The constructed synapse weights tend to cluster around the initial value (for example, Figures~\ref{fig:ps_synapse_updates_rb10}E and F).
+A postsynaptic neuron that has decreasing spike latency from STDP might not change the order of spikes (Figure~\ref{fig:ps_synapse_updates_rb10}E) or may be reduced to consistently occur before both presynaptic spikes and depress the connection (Figure~\ref{fig:ps_synapse_updates_rb10}F).
+
+Presynaptic neurons that are not a pattern neuron (do not participate in the repeating pattern but produce random background activity) can result in constructed synapse weights distributed across all possible values (for example, Figure~\ref{fig:ps_synapse_updates_rb10}G).
+The STDP model simulated with uncorrelated activity produces a biased random walk.
+Since construction has a limited window of eligibility for presynaptic spikes, it is possible that a presynaptic neuron that produces background activity will be recorded spiking only before or only after the proxy neuron across multiple observations (for example, Figure~\ref{fig:ps_synapse_updates_rb10}H).
+
+% pattern neuron synapse weight histograms
+% rb = 0Hz
+\begin{figure}[t]
+\centering
+\includegraphics{fig_ps_w_hist_p_rb00.pdf}
+\caption{Histograms of synapse weights from pattern neurons (background spike rate of $r_{b}=$ \SI{0}{\hertz}). Distributions of synapse weights are organised into rows for the results of STDP and construction. Columns group equivalent STDP updates ($f=10$ and $20$) and constructed estimates ($M=10$ and $20$). The solid vertical line represents the mean synapse weight, the dashed line represents the median, and the dotted lines represent the first and third quartiles. Histogram bins have width $w=0.04$. Synapses at minimum and maximum weight limits, $0$ or $1$, are placed in separate bins.}
+\label{fig:ps_w_hist_p_rb00}
+\end{figure}
+
+Differences have been observed in individual synapse weight outcomes from construction and STDP; however in neurons with many synapses, the overall distribution of synapse weights may also be significant in determining the postsynaptic neuron activity.
+The distributions of synapse weights resulting from STDP simulation and construction are presented as histograms for synapses from presynaptic pattern neurons for increasing background rates: \SI{0}{\hertz} (Figure~\ref{fig:ps_w_hist_p_rb00}), \SI{10}{\hertz} (Figure~\ref{fig:ps_w_hist_p_rb10}), and \SI{20}{\hertz} (Figure~\ref{fig:ps_w_hist_p_rb20}).
+The distributions of synapse weights from background presynaptic neurons for background rates \SI{10}{\hertz} (Figure~\ref{fig:ps_w_hist_b_rb10}) and \SI{20}{\hertz} (Figure~\ref{fig:ps_w_hist_b_rb20})) are presented.
+When background activity is zero the synapse weights from background presynaptic neurons do not change: these distributions are omitted.
+The distributions of the residual difference in synapse weights resulting from STDP and construction are also presented for synapses from the same presynaptic patterns neurons (Figure~\ref{fig:ps_Dw_hist_p}) and from the same presynaptic background neurons (Figure~\ref{fig:ps_Dw_hist_b}).
+
+
+% pattern neuron synapse weight histograms
+% rb = 10Hz
+\begin{figure}
+\centering
+\includegraphics{fig_ps_w_hist_p_rb10.pdf}
+\caption{Histograms of synapse weights from pattern neurons (background spike rate of $r_{b}=$ \SI{10}{\hertz}). Further details are provided in the caption of Figure~\ref{fig:ps_w_hist_p_rb00}.}
+\label{fig:ps_w_hist_p_rb10}
+\end{figure}
+
+% pattern neuron synapse weight histograms
+% rb = 20Hz
+\begin{figure}
+\centering
+\includegraphics{fig_ps_w_hist_p_rb20.pdf}
+\caption{Histograms of synapse weights from pattern neurons (background spike rate of $r_{b}=$ \SI{20}{\hertz}). Further details are provided in the caption of Figure~\ref{fig:ps_w_hist_p_rb00}.}
+\label{fig:ps_w_hist_p_rb20}
+\end{figure}
+
+% synapse weight difference histograms (pattern neurons)
+\begin{figure}
+\centering
+\includegraphics{fig_ps_Dw_hist_p.pdf}
+\caption{Histograms of the difference in synapse weight produced from STDP simulation and construction for the same pattern neuron. Columns group equivalent STDP updates ($f=10$ and $20$) and constructed estimates ($M=10$ and $20$). Rows group distributions by background spike rates, $r_{b}=$ \SIlist{0;10;20}{\hertz}. The solid line represents the mean weight error, the dashed line represents the median, and the dotted lines represent the first and third quartiles. Histogram bins have width $w=0.08$.}
+\label{fig:ps_Dw_hist_p}
+\end{figure}
+
+The distributions of synapse weights (Figures~\ref{fig:ps_w_hist_p_rb00}, \ref{fig:ps_w_hist_p_rb10}, and \ref{fig:ps_w_hist_p_rb20}) for equivalent STDP updates and constructed estimates have the same number of clusters, corresponding to presynaptic spikes before the postsynaptic spike (potentiated synapses), after the postsynaptic spike (depressed synapses), and presynaptic spikes before and after the postsynaptic spike (synapses near the initial value).
+The consistent spike time of the proxy neuron later than neurons simulated with STDP results in higher numbers of constructed synapses in the potentiated cluster and a portion of synapses that saturate at the maximum weight.
+This effect is visible in the higher mean and median values of synapse weight for constructed neurons.
+
+Increases in the background spike rate results in the central cluster of synapse weights growing, indicating that more STDP updates and constructed synapses are occurring for presynaptic spikes before and after the postsynaptic spike.
+Simulations of STDP are more successful than construction in filtering the background spike noise at the rate $r_{b}=\SI{20}{\hertz}$, with clusters of synapse weights for depression, potentiation and spike triplets remaining easily discernible.
+The distribution in constructed synapse weights is largely flattened at the background spike rate $r_{b}=\SI{20}{\hertz}$.
+
+The difference in individual synapse weights resulting from equivalent STDP updates and construction shows that the central peak of the histogram is on or adjacent to the bin for zero error (Figure~\ref{fig:ps_Dw_hist_p}).
+The tail growing toward the positive limit for increasing update numbers is a result of the postsynaptic neuron simulated with STDP spiking at earlier times and starting to depress synapses that continue to be potentiated in calculations using the proxy neuron spike time.
+At $20$ updates the peak in error shifts one histogram bin negative due to the spike time of the postsynaptic neuron simulated with STDP shifting earlier and producing greater positive updates for earlier presynaptic spikes.
+
+
+% background neuron synapse weight histograms
+% rb = 10Hz
+\begin{figure}
+\centering
+\includegraphics{fig_ps_w_hist_b_rb10.pdf}
+\caption{Histograms of synapse weights from background neurons with spike rate $r_{b}=$ \SI{10}{\hertz}. Further details are provided in the caption of Figure~\ref{fig:ps_w_hist_p_rb00}.}
+\label{fig:ps_w_hist_b_rb10}
+\end{figure}
+
+% background neuron synapse weight histograms
+% rb = 20Hz
+\begin{figure}
+\centering
+\includegraphics{fig_ps_w_hist_b_rb20.pdf}
+\caption{Histograms of synapse weights from background neurons with spike rate $r_{b}=$ \SI{20}{\hertz}. Further details are provided in the caption of Figure~\ref{fig:ps_w_hist_p_rb00}.}
+\label{fig:ps_w_hist_b_rb20}
+\end{figure}
+
+
+The synapses from presynaptic neurons that only produce background activity follow approximately the same trends as observed in the earlier examination of synapse weight calculations (Section~\ref{ch:vose:sec:poisson_process_presynaptic_activity}).
+Synapse weight calculations amplify the updates for observed presynaptic spike times while STDP updates may approximately cancel out, reducing the overall spread of the synapse weights.
+The synapse weight errors for neurons that only produce background activity (Figures~\ref{fig:ps_Dw_hist_b}) are limited due to synapse weights resulting from simulated STDP remaining clustered around the initial value ($w_{j}(0)=0.5$).
+
+The difference in mean synapse weight from pattern neurons between STDP simulation and construction decreases for increasing background spike rates.
+The difference in mean synapse weight from background activity neurons remains small for the background activity rates tested.
+Neurons with approximately equal numbers of synapses and mean synapse weight will have an approximately equal total synapse weight and similar overall responsiveness to increasing presynaptic activity levels.
+
+The median weight values of synapses constructed from pattern neurons are higher than synapses simulated with STDP and the difference does not diminish for increasing background activity.
+This indicates that more synapses are depressed in STDP simulations and suggests that the postsynaptic neuron will be responsive to a smaller selection of presynaptic neurons.
+
+% synapse weight difference histograms (background neurons)
+\begin{figure}[t]
+\centering
+\includegraphics{fig_ps_Dw_hist_b.pdf}
+\caption{Histograms of the difference in synapse weight produced from STDP simulation and construction for the same background neuron. Columns group equivalent STDP updates ($f=10$ and $20$) and constructed estimates ($M=10$ and $20$). Rows group distributions by background spike rates, $r_{b}=$ \SIlist{10;20}{\hertz}. The solid line represents the mean weight error, the dashed line represents the median, and the dotted lines represent the first and third quartiles. Histogram bins have width $w=0.08$.}
+\label{fig:ps_Dw_hist_b}
+\end{figure}
+
+
+\section{Discussion}
+
+This chapter has introduced the simulation of proxy neurons as a method for predicting spike times of surrounding postsynaptic neurons and triggering neuron construction.
+A novel constructive algorithm has been presented that combines the simulation of a proxy neuron with synapse weight calculations derived from STDP models.
+The presented constructive algorithm has capabilities not found in other constructive algorithms in literature (Section~\ref{ch:raaol:research_frontier_and_gaps}): compatibility with the continuous simulation of a spiking neural network; and compatibility with simulations that include STDP models.
+These are qualitative improvements on the past constructive algorithms for spiking neural networks.
+
+This constructive algorithm has been applied to simulations that repeat a presynaptic spike pattern.
+Postsynaptic spike latency and synapse weights that result from the simulation of STDP and neuron construction have been presented and compared.
+Close agreement in postsynaptic spike latencies were observed; however, differences in individual synapse weights and distributions may result in differences in neuron activity under other simulation conditions.
+
+The weight calculations for synapse construction take an assumed number of past repetitions of a spike pattern (and therefore the number of STDP updates) prior to the start of a simulation.
+In practice, this information is unlikely to be available, but also may not be necessary to provide sufficiently plausible synapse weights.
+The constructed neurons are not estimates of specific neurons, they are estimates of  neurons that may plausibly exist in the surrounding network.
+If an accurate model of a neuron that has a specific history is required, then it may be more appropriate to simulate that neuron or tailor construction to produce neurons with specific parameter values.
+
+A constructive algorithm may be applied to increase the number of simulated neurons to improve an aspect of the simulation performance.
+Constructed neurons may immediately improve the performance of the neural network in presynaptic spike pattern detection.
+If this is not the case, constructed neurons may still be adequate to improve the network performance through subsequent plasticity or parameter tuning mechanisms.
+If performance value calculations are available, the proxy neuron simulation may be extended with additional performance evaluation processes to determine when to perform construction and whether a constructed neuron should remain in the simulation.
+
+The developments presented in this chapter build on concepts introduced earlier in this thesis: constructive algorithms that perform neuron construction may be interpreted as adding neurons from the hypothetical larger neural system to maintain biological plausibility.
+The synapse weight calculations for neuron construction are based on assumptions of a mature and large surrounding network; therefore, the parameter calculations for constructed neurons are assumed to be biologically plausible.
+The activity of a postsynaptic neuron does not affect the activity of other neurons in the simulation; therefore, the addition of new postsynaptic neurons does not introduce implausible effects in the simulated network behaviour.
+
+The presented method of constructing postsynaptic neurons is a generalised process that could take place in any postsynaptic layer of an artificial neural network.
+Nevertheless, the performance and biological plausibility of applying the developed constructive algorithms to more complex neural network structures requires further consideration and investigation.
+Chapter~\ref{ch:simulation_expansion_for_multiple_spike_patterns} introduces lateral inhibition within the postsynaptic layer; however, the performance of developed constructive algorithms in networks with additional layers of postsynaptic neurons is not investigated in this thesis.
+
+The performance of the constructive algorithm has been quantitatively compared with the behaviour and parameters of neurons simulated with STDP.
+The results provide evidence that the constructive algorithm is compatible with simulations of biological neural networks; however, the learning capabilities and pattern detection performance of simulations with the constructive algorithm requires further investigation.
+The conditions investigated in this chapter do not test the ability of constructed neurons to reject other spike patterns.
+The next chapter further develops the constructive algorithm and applies it to a task of creating neurons that selectively respond to a repeating spike pattern hidden in high levels of background activity \citep{Masquelier2008a}.
+
+
+% ---------------------------------------------------------------------------
+%: ----------------------- end of thesis sub-document ------------------------
+% ---------------------------------------------------------------------------

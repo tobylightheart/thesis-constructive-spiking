@@ -1,0 +1,32 @@
+
+\label{appendix:proxies_of_memory_neurons}
+
+Different approaches to postsynaptic spike predictions may be appropriate for selecting neurons from memory to simulate.
+Presynaptic activity thresholds may indicate minimum values of total input synapse weight and postsynaptic activation thresholds to respond to a given input.
+This could narrow the selection of simulated neurons; however, the selection still has a low specificity.
+More selective simulation of neurons will require postsynaptic spike-predictions that discriminate between the different patterns in presynaptic activity.
+
+If complete certainty of whether a stored postsynaptic neuron will spike is desired, it may be necessary to simulate that neuron. 
+A less accurate prediction of whether a postsynaptic neuron will spike may also be possible through the simulation of an approximation of this neuron.
+Extending this idea further, predictions of whether one of a set of postsynaptic neurons will spike could be made by simulating a neuron that is a generalised approximation or a proxy of the neurons in this set.
+A proxy of the surrounding neurons can be used to select neurons in memory to simulate or can be used to predict the spikes of hypothetical neurons and trigger neuron construction.
+
+
+The design of a proxy neuron will depend on the application: selection of sets of neurons in memory to simulate or the triggering of neuron construction.
+The selection of neurons in memory to simulate is by definition a process of simulation expansion.
+
+The simulation of a proxy neuron to trigger neuron construction may also be interpreted as simulation expansion (Figure~\ref{fig:proxy_neuron_simulation}).
+This chapter focusses on the use of a proxy neuron to represent and predict a spike in a set of hypothetical neurons and trigger neuron construction.
+Nevertheless, the selection of neuron sets in memory for simulation will be briefly discussed.
+
+
+An aim of selectively simulating sets of neurons stored in memory is be to reduce the computational requirements. 
+Given a network comprised of spiking neuron models, the simulation may remain effective without simulating neurons that are predicted to remain inactive.
+The ideal proxy neuron for a set of neurons in memory would spike for a given input if and only if a member of that neuron set would spike.
+If a proxy neuron remains inactive, then that set of neurons in memory would remain inactive and need not be fully simulated.
+
+The conditions required for this activity criterion to be met and the sensitivity to error requires investigation.
+To guarantee that a proxy neuron spikes when a represented postsynaptic neuron spikes, the proxy neuron must have equal synapses weights (or greater) for an equal activation threshold.  
+If representing two neurons with orthogonal synapse weights, for example $w_{1}=[1~ 1~ 0~ 0]$ and $w_{2}=[0~ 0~ 1~ 1]$, the proxy neuron will require the combination of these input weights to ensure that it will spike for activations of either neuron, $w_{\text{proxy}}=[1~ 1~ 1~ 1]$.
+However, this proxy neuron could spike for variations of inputs where neither postsynaptic neuron would spike, for example $j=[0~ 1~ 1~ 0]$.
+This suggests that careful selection of neuron sets and design of proxy neurons is necessary.

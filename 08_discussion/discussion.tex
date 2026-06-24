@@ -1,0 +1,208 @@
+% this file is called up by thesis.tex
+% content in this file will be fed into the main document
+
+
+%: ----------------------- name of chapter  -------------------------
+\chapter{Discussion} % top level followed by section, subsection
+\label{ch:discussion}
+
+%: ----------------------- paths to graphics ------------------------
+
+% change according to folder and file names
+\graphicspath{{08_discussion/figures/}}
+%\graphicspath{4/figures/}
+%\ifpdf
+%    \graphicspath{{X/figures/PNG/}{X/figures/PDF/}{X/figures/}}
+%\else
+%    \graphicspath{{X/figures/EPS/}{X/figures/}}
+%\fi
+
+%----------------------- contents from here ------------------------
+
+This chapter summarises the contributions and findings presented in this thesis and discusses their significance. Directions of future development and applications in the fields of machine learning and computational neuroscience are also discussed.
+
+\section{Summary of Contributions and Findings}
+
+The contributions of this thesis can be grouped into three types: 1) development of concepts, theory and design methodologies; 2) novel constructive algorithm processes; and 3) demonstrations of neuron construction modelling STDP.
+The contributions to the concepts, theory, and design methodologies of constructive neural networks can be summarised:
+\begin{itemize}
+	\item A design methodology for constructive neural networks has been developed (and applied) from the identification of standard components (Section~\ref{ch:raaol:sec:constructive_neural_network_theory}):
+	\begin{itemize}
+		\item The artificial neural network and models;
+		\item Processes for performance evaluation;
+		\item Processes for parameter calculation.
+	\end{itemize}
+	\item Spike-timing-dependent construction (STDC) has been proposed to identify and design constructive algorithm processes for spiking neurons (Section~\ref{ch:raaol:sec:spike_timing_dependent_construction}).
+	\item Concepts of simulated neurons and surrounding neurons have been developed into principles for the design of algorithms for neural network simulation expansion, contraction, construction and pruning (Section~\ref{ch:sease:sec:simulation_expansion_and_contraction}).
+\end{itemize}
+The novel constructive algorithm processes can be summarised:
+\begin{itemize}
+	\item Processes for calculating synapse weights based on different approaches to estimating the results of STDP models:
+	\begin{itemize}
+		\item Specified iterations of past activity and additive STDP (Section~\ref{ch:sease:sec:m_iterations_addstdp});
+		\item Specified iterations of past activity and multiplicative STDP (Section~\ref{ch:sease:sec:m_iterations_mstdp});
+		\item Continuous-iteration approximation of past activity and multiplicative STDP (Section~\ref{ch:sease:sec:continuous_approximation_of_mstdp});
+		\item Convergence of additive STDP for presynaptic activity within a time window (Section~\ref{ch:sease:sec:additive_STDP_convergence});
+		\item Bimodal convergence of additive STDP for recent presynaptic activity up to a total input weight (Section~\ref{ch:cspd:sec:synapse_weight_estimation}).
+	\end{itemize}
+	\item The evaluation of ANN performance using the spike times of a proxy neuron (Chapter~\ref{ch:proxy_neuron_simulation_for_expansion}):
+	\begin{itemize}
+		\item As an unsupervised process for triggering neuron construction;
+		\item As a prediction of the spike time of a surrounding postsynaptic neuron for synapse weight calculations.
+	\end{itemize}
+	\item Unsupervised neuron pruning based on the early activity (performance) of constructed neurons (Section~\ref{ch:cspd:sec:construction_cancellation_and_pruning_processes}).
+	\item Inhibition and cancellation of neuron construction in response to simulated postsynaptic neuron spikes (Section~\ref{ch:cspd:sec:construction_cancellation_and_pruning_processes}).
+\end{itemize}
+
+Developed constructive algorithm processes have been tested numerically and in simulations and the findings can be summarised:
+\begin{itemize}
+	\item Synapse weight calculation equations based on specified iterations of activity with STDP models have been found accurate up to numerical precision for ideal conditions (Section~\ref{ch:vose:sec:idealised_spike_times}).
+	\item Synapse weight calculations based on STDP estimates using a single observation of stochastic relative spike timings amplify noise in the synapse weights when compared to the simulation of STDP (Sections~\ref{ch:vose:sec:gaussian_distributed_spike_times} and \ref{ch:vose:sec:poisson_process_presynaptic_activity}).
+	\item Neurons constructed using proxy neuron spikes and synapse calculations based on additive STDP are found to reproduce the spike times of neurons simulated with additive STDP to within \SI{0.5}{\milli\second} for the tested noisy conditions (Section~\ref{ch:pnsfe:sec:simulation_and_results}).
+\end{itemize}
+
+Constructive algorithms based on proxy neuron spikes and additive STDP estimation have been developed and evaluated in a simulation of STDP tuning neurons to detect a hidden repeating spike pattern \citep{Masquelier2008a}.
+Constructed neurons tuned to detect hidden repeating patterns at high rates, similar to the original study of STDP (Section~\ref{ch:hspd:sec:neuron_learning_success}); however, overall success rates decreased slightly for synapse weight calculations based on increasing numbers of specified iterations of activity in STDP estimates.
+Sharp decreases in learning success were observed for neurons that were constructed with predicted spike times early in the repeating spike pattern.
+This decrease in the success rate was correlated to the depression of synapses from presynaptic neurons that were active in the pattern.
+
+A modified constructive algorithm was applied to the conditions of a simulated study of STDP producing the competitive tuning of neurons to detect one of many hidden repeating spike patterns \citep{Masquelier2008b}.
+Synapse weights calculated as the bimodal convergence of additive STDP with a total input weight was found to produce one-shot detection of hidden spike patterns (Section~\ref{ch:cspd:sec:results}).
+The pruning of constructed neurons that did not meet minimum activity requirements controlled the size of the simulated network when the repetition of patterns was intermittent.
+The inhibition and cancellation of neuron construction prevented unnecessary construction in simulations with dense repetition of patterns.
+Simulations that introduced new sets of hidden repeating spike patterns demonstrated that the constructive algorithm was capable of ongoing or continual one-shot learning.
+
+\section{Significance of Contributions (Revisited)}
+
+Contributions of this thesis and their significance for machine learning and computational neuroscience were outlined in Section~\ref{ch:introduction:sec:contributions_and_significance}.
+The contributions of this thesis have aimed to address specific limitations and gaps identified in the research literature (Section~\ref{ch:raaol:research_frontier_and_gaps}):
+\begin{enumerate}
+	\item A design methodology for constructive neural networks suitable for the incremental development and analysis of constructive algorithms.
+	\item Theory for the development of constructive algorithms that are compatible with simulations of biological neural networks.
+	\item Development of constructive algorithm processes:
+	\begin{enumerate}
+		\item Compatible with continuous spiking neural network simulations.
+		\item Compatible with simulated studies that include STDP models.
+		\item Compatible with highly noisy conditions and periods of pure noise.
+		\item To reduce and remove extraneous constructed neurons.
+	\end{enumerate}
+	\item Study of the behaviour, learning performance, and compatibility of constructive algorithms in simulations of STDP.
+\end{enumerate}
+
+Developments in constructive neural networks have significance for the use of artificial neural networks.
+The constructive algorithms can add neurons to neural network models to respond to new or changing conditions, providing additional capacity for learning and to correct instances of poor performance (as demonstrated in this thesis).
+Objective processes evaluating the neural network performance are used to automate selection of the network size, relieving the need to hand-design aspects of the structure of the neural network model.
+Given objective processes that construct neurons, the constructed network size can also be used as an estimate of the number of spike patterns or features. 
+
+The methodology for the design and analysis of constructive neural networks developed and demonstrated in this thesis (Chapter~\ref{ch:review_and_analysis_of_literature}) has significance for the field of machine learning and the development of constructive neural networks. 
+The absence of design methodologies in the constructive neural networks literature is likely to be a significant factor in the research literature being fragmented in its exploration of the design space.
+The design methodology demonstrated can be used as a guide for the organisation of constructive neural networks research and the incremental development and analysis of constructive algorithm processes.
+
+The concepts of simulation expansion and contraction proposed in this thesis (Chapter~\ref{ch:simulation_expansion_and_stdp_estimation}) were the basis for developing theory and principles for performing construction in simulations without introducing biological implausible effects in the model.
+This has substantial significance for the field of computational neuroscience.
+Simulated studies in neuroscience can take advantage of the benefits of constructive algorithms, changing the structure of simulated neural networks, while maintaining biological plausibility.
+Furthermore, simulation expansion and contraction concepts set the foundation for a new research topic: algorithms for dynamically selecting and simulating neurons in memory (Appendix~\ref{appendix:simulation_expansion_set_theory}).
+This avenue of research (discussed further in Section~\ref{ch:disc:sec:future_directions_of_research}) could potentially impact both the fields of machine learning and computational neuroscience. 
+
+Given the general compatibility of the developed constructive algorithm processes with spiking neuron models, continuous simulations, STDP models, and noisy neuron activity, the constructive algorithms developed are expected to be applicable to a wide range of neural network models.
+This gives the developed constructive algorithm processes and the learning performance demonstrated in this thesis a general significance and applicability in the fields of computational neuroscience and machine learning.
+
+The processes for synapse weight calculation developed in this thesis accommodate different states of network learning or maturity.
+Neurons assumed to have zero or a low trace of past STDP updates may be constructed and then tuned to patterns activity.
+This constructive process may be preferred for simulated studies of the behaviour of neuroplasticity models such as STDP.
+Neurons assumed to have tuned through STDP to the point of synapse weight convergence may be added to a network to immediately detect spike patterns.
+This constructive process may be preferred for studies of the function and behaviour of mature and functional neural systems.
+
+The developed constructive algorithms are also significant for their learning performance, demonstrating that new neurons immediately detect spike patterns and allow the neural network size and model capacity to adapt automatically in response to the appearance of new spike patterns (Section~\ref{ch:cspd:sec:dense_repetition_of_spike_patterns}).
+Neural networks with a predefined structure demonstrated intrinsic limitations, including a limited capacity for storage and an inability to learn patterns introduced after an initial learning period.
+Constructed neurons and synapses did not affect existing neurons; therefore, the constructive algorithm did not cause forgetting through the retuning of synapse weights.
+
+The impact that the contributions of this thesis will have depends on future work and research to extend and apply the thesis developments in computational neuroscience and machine learning.
+
+
+\section{Future Directions of Research}
+\label{ch:disc:sec:future_directions_of_research}
+
+The future directions of research may take the form of applications, extensions and new research topics arising from the work presented in this thesis.
+The constructive algorithms and processes developed in this thesis may be applicable to a range of models for computational neuroscience and to tasks in machine learning.
+Given that no prior work has been found that considers the direct application of constructive algorithms to simulations of biological neural networks, and the novelty of the concepts of simulation expansion and contraction, there is fertile ground for new topics of study in these areas.
+
+Neuroscientific studies may use simulations to develop and compare mathematical models with observations from biology, to predict the function and behaviour of neural systems, and to investigate computational interpretations of these neural functions.
+This thesis has proposed that neural system models may consider surrounding neurons and construct neurons to account for the existence of neurons outside the simulated network. 
+Future research may investigate whether the function and behaviour of specific neural systems can be modelled more comprehensively with the application of the developed constructive algorithms.
+Neural systems involved with perception, such as the visual cortex \citep{Olshausen2013}, are well studied and may be good candidates for the application of constructive algorithms.
+
+Neuron construction and pruning aim to ensure that the network model includes all neurons that have a significant function.
+This process may account for the growth of neurons and synapses, the death or pruning of neurons and synapses, and the gradual increase or decrease in neuron significance resulting from synaptic potentiation and depression.
+Future theoretical research may attempt to characterise the computational operations and capabilities that result from network expansion and contraction. 
+This theoretical research topic may have similarities to studies of the computational effects of neuron growth \citep{Aimone2009}.
+
+Models of other neural systems and neural functions, for example, the basal ganglia involved in action selection \citep{Stewart2012}, may also see benefits from constructive algorithms, but are likely to require the further development of algorithm processes.
+The plausibility of incorporating neuron construction and pruning in neural systems with distributed simultaneous activity and lateral connectivity is a topic that requires further study.
+This further study could result in the development of a range of new constructive algorithm processes that are compatible with simulation expansion and contraction principles for different neural network models.
+
+The synapse weight calculation processes for constructive algorithms developed in this thesis are based on STDP models.
+Studies of biology have found that different types of neurons may demonstrate different relationships between the change in synapse efficacy and the relative spike timing of presynaptic and postsynaptic neurons \citep{Caporale2008}. 
+The STDP models used in the constructive algorithms developed in this thesis do not account for the effects of spike rate.
+Future work may develop and investigate the performance of synapse weight calculations based on other models of synaptic plasticity, such as the incorporation of slower calcium ion concentration transients \citep{Graupner2012}.
+
+The performance evaluation processes developed in this thesis are based on proxy neuron and simulated postsynaptic neuron activity.
+The evaluation of the performance of a simulated biological neural network may need calculations and conditions specific to the neural system being modelled. 
+The developed performance evaluation processes are based on low-level neuron function of the neural network simulation; however, models of neural systems may have high-level population or feedback signals that indicate performance.
+The development of performance evaluation methods for neuron construction for specific models of biological neural systems may be a topic of future research.
+
+Machine learning has not widely adopted spiking neural networks, much less constructive spiking neural networks.
+Future research may investigate the performance of constructive spiking neural networks in machine learning tasks.
+Given the intrinsic time-dependence of spiking neural network operation, constructive spiking neural networks may provide performance advantages in pattern detection in real-time data streams such as video, audio, and motion, and in time-dependent or time series data, such as economic and financial analysis and forecasting. 
+Different tasks will likely require modifications to the network model (changing numbers of neurons and layers and the encoding inputs as spike times or spike rates) and constructive algorithm parameters.
+The application of constructive spiking neural networks to machine learning tasks will benefit from an exploration of methods for selecting parameters and network interfaces.
+
+Few algorithms that perform spike-timing-dependent construction (STDC) were found in prior machine learning literature; therefore, it is likely that there are many possible designs that remain unexplored.
+Future research in STDC may focus on innovations in any of the base components of constructive neural networks.
+This topic of research may focus on machine learning tasks or on applications in computational neuroscience.
+
+The developed constructive algorithm achieved continual one-shot learning of hidden repeating spike patterns for a given set of conditions. 
+Performing continual learning through neuron construction avoids the retraining of synapse weights and may reduce the risk of catastrophic forgetting.
+Future research may investigate the performance of constructive algorithms in reducing forgetting in standard machine learning tasks \citep{Goodfellow2013}.
+
+Recent machine learning research has made significant advances in performance using deep neural networks \citep{Schmidhuber2015}.
+Constructive algorithms have been applied to multilayer networks; however, constructive neural networks have received little attention in the deep learning literature.
+Literature surveyed in this thesis includes constructive algorithms that add neurons to a single layer of a deep multilayer perceptron \citep[for example,][]{Fukushima2014}.
+Nevertheless, the design space for constructive algorithms and the performance in deep networks is far from exhaustively explored.
+
+There are many potential approaches to constructing deep neural networks that could be topics of future research.
+Few constructive algorithms procedurally select the number of layers or sets of neurons within the neural network structure \citep{Fahlman1990}.
+New constructive algorithm processes for adding layers to the network may be developed and investigated.
+Construction of deep neural networks may be performed at different rates (one neuron at a time or multiple neurons concurrently) and sequences (one layer at a time or concurrently across multiple layers).
+These constructive processes may aim to produce simple detectors of features in the previous layer, reproducing the observed result of deep neural network training \citep{Krizhevsky2012}.
+
+The implementation of constructive algorithms to produce deep neural networks may have increased susceptibility to over-fitting \citep{Larochelle2009}.
+Although over-fitting can be a significant problem in deep learning, it can also be desirable to perform fast learning on few new training examples without overwriting past training results \citep{Vinyals2016}.
+Future research could investigate the extent of over-fitting from different neuron construction processes and the use of neuron construction as a method for one-shot learning with deep neural networks.
+
+Performing simulation expansion and contraction as the selective simulation of neurons in memory (see Appendix~\ref{appendix:simulation_expansion_set_theory}) presents a new topic of study. 
+At present, neural network simulations typically update all neurons in memory at all update steps.
+The computational resources required for this approach can reduce the feasibility of operating with large neural networks, such as large-scale brain simulations \citep{deGaris2010}.
+The selective simulation of stored neurons has conceptual parallels to the hypothesised function of attention mechanisms in the human brain and the selective activity modulation of different brain regions \citep{Corbetta2002, Petersen2012}.
+Attention mechanisms in the brain include top-down and bottom-up signals which may be modelled to select sets of neurons in large-scale brain models for simulation.
+
+Future research could aim to develop methods for dynamically predicting and selecting the most significant neurons in memory.
+A successful neuron selection algorithm could allow model function and behaviour to be accurately simulated while updating smaller subsets of the stored network model.
+Similar to the reduction in metabolic costs from selective activation of brain areas, the development of methods for the selective simulation of neurons could potentially reduce the computational cost of large-scale brain simulations.
+The reduction in computational expense from selective neuron simulation will depend on the cost of processes for neuron selection and the number of neurons that can be excluded from the simulation at any moment.
+Processes for dynamic selection of neurons to simulate may also have applications in deep neural networks for machine learning.
+
+The prediction of neurons to simulate may potentially be performed with proxy neurons that represent sets of neurons in memory.
+A proxy neuron spike would predict that there will be activity in the associated neuron set and that the neuron set should be simulated to find the specific activity.
+This approach would require the development of methods for grouping neurons in memory into sets and selecting proxy neuron parameters such that activity in the set of neurons in memory is accurately predicted from the simulation of a smaller set of representative proxy neurons.
+
+Future research topics of constructive algorithms and selective neuron simulation may also be combined.
+This combination of algorithms may provide the advantages of constructive algorithm processes (continual one-shot learning without overwriting synapse weights) and advantages of selective neuron simulation (avoiding excessive computational costs from operating very large neural networks).
+If successful, this approach to simulating neural networks and learning may have profound effects on future work in computational neuroscience and machine learning
+
+
+
+% ---------------------------------------------------------------------------
+%: ----------------------- end of thesis sub-document ------------------------
+% ---------------------------------------------------------------------------
+

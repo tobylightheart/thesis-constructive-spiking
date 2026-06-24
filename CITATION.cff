@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use or cite this thesis, please cite it using the preferred citation metadata in this file."
+title: "Constructive Spiking Neural Networks for Simulations of Neuroplasticity"
+authors:
+  - family-names: "Lightheart"
+    given-names: "Toby Asher"
+    orcid: "https://orcid.org/0000-0001-9690-7448"
+date-released: "2018-02"
+url: "http://hdl.handle.net/2440/115481"
+repository-code: "https://github.com/tobylightheart/thesis-constructive-spiking"
+keywords:
+  - constructive neural networks
+  - spiking neural networks
+  - neural simulation
+  - neuroplasticity
+  - spike-timing-dependent plasticity
+  - pattern detection
+  - one-shot learning
+  - continual learning
+preferred-citation:
+  type: thesis
+  title: "Constructive Spiking Neural Networks for Simulations of Neuroplasticity"
+  authors:
+    - family-names: "Lightheart"
+      given-names: "Toby Asher"
+  institution:
+    name: "The University of Adelaide"
+  year: 2018

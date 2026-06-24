@@ -1,0 +1,634 @@
+% this file is called up by thesis.tex
+% content in this file will be fed into the main document
+
+%: ----------------------- name of chapter  -------------------------
+\chapter{\chaptertitle{6}} % top level followed by section, subsection
+\label{ch:hidden_spike_pattern_detection}
+
+%: ----------------------- paths to graphics ------------------------
+
+% change according to folder and file names
+\graphicspath{{06_hidden_spike_pattern/figures/}}
+%\ifpdf
+%    \graphicspath{{06_hidden_spike_pattern/figures/PNG/}{06_hidden_spike_pattern/figures/PDF/}{06_hidden_spike_pattern/figures/}}
+%\else
+%    \graphicspath{{06_hidden_spike_pattern/figures/EPS/}{X/figures/}}
+%\fi
+
+%----------------------- contents from here ------------------------
+
+This chapter presents an application of neuron construction in a reproduction of a simulated study of STDP \citep{Masquelier2008a}.
+The past study \citep{Masquelier2008a} demonstrated that an additive STDP model can tune synapse weights to produce postsynaptic neuron spikes at the start of a repeating pattern concealed within a high level of stochastic presynaptic activity.
+This study has been reproduced and extended to include the constructive algorithm introduced in Section~\ref{ch:pnsfe:sec:proxy_neuron_simulation_and_neuron_construction}.
+Three processes for calculating synapse weights for neuron construction are evaluated: estimates of additive STDP, Gaussian distributions with parameters matching the estimated additive STDP, and estimates of positive additive STDP with normalisation.
+The results of simulating STDP with predefined neurons and constructed neurons is investigated.
+
+
+\section{Background}
+
+Spike-timing-dependent plasticity models \citep{Caporale2008, Morrison2008} provide simple representations of neuroplasticity but may have sufficient accuracy for many computational studies.
+Models of STDP have been developed and studied for their correspondence to observations of biological neuroplasticity \citep{Caporale2008}, to examine the learning capabilities that they provide \citep{Legenstein2005, Masquelier2008a}, and as a component in models of developing neural systems \citep[for example, vision:][]{Masquelier2007, Masquelier2012}.
+In this thesis, a computer simulation performed to investigate the effects of an STDP model on the behaviours and states of neurons and synapses is referred to as an STDP simulation.
+
+Past studies have shown that models of STDP are capable of tuning synapses to enable neurons to detect spike patterns hidden in high levels of stochastic activity \citep[for example,][]{Masquelier2008a, Masquelier2008b}.
+The simulation of STDP resulting in a postsynaptic neuron tuned to the start of a hidden repeating pattern \citep{Masquelier2008a} is reproduced in this chapter.
+The capability of neurons to detect specific patterns in presynaptic activity is likely to be an important feature of the behaviour of many biological neural systems. 
+The simulation conditions and results of the past study are summarised here.
+
+\begin{figure}
+\centering
+\includegraphics{hspd_network_architecture_20170914.pdf}
+\caption{Simulations of hidden pattern detection without neuron construction are performed for a network with $2000$ presynaptic neurons and a single postsynaptic neuron.}
+\label{fig:hspd_network_architecture}
+\end{figure}
+
+The past study of STDP \citep{Masquelier2008a} conducted simulations with a single postsynaptic neuron that had synapses from $2000$ presynpatic neurons (Figure~\ref{fig:hspd_network_architecture}).
+Presynaptic neuron activities were modelled as independent Poisson processes with half of the presynaptic neurons ($1000$) intermittently repeating a \SI{50}{\milli\second} segment of their activity (see Figure~\ref{fig:hspd_presynaptic_spike_activity}).
+A detailed description of the process and parameters for generating presynaptic neuron spike times is provided in Section~\ref{ch:hspd:sec:models_and_simulation}.
+
+Conditions were designed to increase the challenge of pattern detection by generating presynaptic activity with a consistently high average spike rate.
+The average spike rate across all presynaptic neurons was approximately \SI{64}{\hertz} and did not produce distinct fluctuations in average spike rate when displayed in \SI{10}{\milli\second} time bins (Figure~\ref{fig:hspd_presynaptic_spike_activity}).
+
+
+\begin{figure}
+\centering
+\includegraphics{fig_hspd_spike_activity.pdf}
+\caption{Example of the presynaptic neuron spike activity generated for the reproduced simulations. Top-left: Spike trains of neurons selected for pattern repetition (Presynaptic Neurons 1 to 50) and only random activity (Presynaptic Neurons 51 to 100). Top-right: Individual neuron spike rate averages over the \SI{0.5}{\second} window of activity. Bottom: Average spike rate over entire population in \SI{10}{\milli\second} time bins. }
+\label{fig:hspd_presynaptic_spike_activity}
+\end{figure}
+
+In each simulation, the postsynaptic neuron was initialised with all synapse weights equal to $w_{i,j}(0)=0.475$, which resulted in an initial period of indiscriminate spiking before the postsynaptic neuron tuned to the repeating pattern.
+The latency of the postsynaptic neuron spikes typically converged to an average time of less than \SI{10}{\milli\second} after the start of a repetition of the presynaptic spike pattern.
+A graphical representation of the postsynaptic spike latency (Figure~\ref{fig:hspd_postsynaptic_spike_latency}) shows this initial random spiking and eventual tuning to the start of the repeating pattern.
+The past study \citep{Masquelier2008a} reported that $96$ of $100$ simulated trials produced a neuron that successfully detected the start of the hidden repeating pattern.
+The conditions for a neuron successfully tuning to a pattern were defined as having a true positive rate greater than $98\%$, zero false positives, and an average true positive spike latency of less than $10 \text{ms}$ from the start of the pattern.
+The details of these learning success criteria are provided in Section~\ref{ch:hspd:sec:data_collection_and_analysis}.
+
+\begin{figure}[t]
+\centering
+\includegraphics{fig_hspd_postsynaptic_spike_latency.pdf}
+\caption{Example of the change in postsynaptic neuron spike latency relative to the start of the presynaptic spike pattern resulting from the tuning of synapses through additive STDP. Postsynaptic spikes outside of the \SI{0.05}{\second} presynaptic spike pattern time are marked as having a latency of \SI{0}{\second}. The postsynaptic neuron ceases to spike outside the repeating pattern time in fewer than $500$ spikes and then the latency decreases to less than \SI{0.01}{\second} as the tuning of synapses converges.}
+\label{fig:hspd_postsynaptic_spike_latency}
+\end{figure}
+
+
+\section{Experiment Aims}
+
+A major goal of the developments of constructive algorithms and simulation expansion presented in this thesis is compatibility with computational studies of biological neural networks. 
+The demonstration of simulations with and without neuron construction producing comparable results is evidence of the compatibility of neuron construction with simulations of STDP.
+Finding neuron construction to be compatible with STDP simulations is a step toward the application of constructive algorithms in models of neural systems involved in perception.
+The primary aim of the investigation presented in this chapter is to demonstrate simulations of STDP that achieve approximately equivalent results with and without neuron construction.
+A secondary aim is to investigate whether synapse weight calculation methods for neuron construction developed in this thesis produce an advantage in learning performance: faster learning or higher rates of success.
+
+A past study and simulation of STDP resulting in hidden pattern detection \citep{Masquelier2008a} has been chosen for the present investigation of neuron construction and STDP.
+A preliminary aim of the presented experiments is to examine the relationship of postsynaptic neuron activation threshold in the STDP simulations to the learning success rate, the final synapse weights and the final latencies of spikes.
+The past study \citep{Masquelier2008a} examined the learning success rates for changing initial weights and properties of the presynaptic spike activity, but did not present results from changing the neuron threshold.
+The results of STDP simulation and convergence are used in the design of synapse weight calculation processes in Chapter~\ref{ch:simulation_expansion_for_multiple_spike_patterns}.
+
+The simulation conditions have consistently high spike rates across the presynaptic neurons; therefore, the proxy neuron is not expected to be successful in discriminating the repeating pattern from background activity.
+Given a random latency of proxy neuron spikes relative to the repeating pattern, results have been collected to examine the relationship of proxy neuron spike latency to neuron learning success for different synapse weight calculation methods.
+Proxy neuron spikes during the repeating pattern are expected to potentiate synapses from pattern neurons and give constructed neurons an advantageous bias for detecting and learning a concealed pattern.
+
+A fundamental goal of the development of constructive neural networks is the capability to automatically select and adjust the size of the neural network during operation.
+In general, the optimal size and structure of the neural network for a computational study is unlikely to be known in advance, for example, the number of concealed patterns can be unknown or change over time.
+The simulation conditions reproduced in this chapter, however, have a known number of spike patterns to be learned (one).
+Therefore, the capability of the constructive algorithm to automatically select the network size is not tested in the study presented in this chapter.
+A study investigating the advantages of using a constructive algorithm to automatically select the neural network size to detect multiple hidden repeating patterns is presented in Chapter~\ref{ch:simulation_expansion_for_multiple_spike_patterns}.
+
+
+\section{Models and Simulation}
+\label{ch:hspd:sec:models_and_simulation}
+
+Simulations performed with and without neuron construction use the event-driven parameter update process described in Section~\ref{ch:pnsfe:sec:synapse_and_postsynaptic_neuron_model}.
+The postsynaptic neuron model, synapse model, and additive STDP model implemented to reproduce the past study of STDP \citep{Masquelier2008a} were used in simulations presented in Chapter~\ref{ch:proxy_neuron_simulation_for_expansion}.
+For brevity, the descriptions of these models given in Chapter~\ref{ch:proxy_neuron_simulation_for_expansion} are not reproduced here.
+The only difference from the models in the previous chapter is that the initial weight of synapses is $w_{i,j}(0)=0.475$.
+
+The presynaptic activity is pregenerated and then used to update the postsynaptic neuron model and synapses at presynaptic spike times.
+The simulations have $2000$ presynaptic neurons spiking at an average rate of \SI{64}{\hertz} \citep{Masquelier2008a}, giving an expected mean time between presynaptic neuron spikes of \SI{7.8125}{\micro\second}. 
+This expected time between presynaptic neuron spikes is several orders of magnitude smaller than the neuron potential time constants ($\tau_{m}=10 \si{\milli\second}$ and $\tau_{s}=2.5 \si{\milli\second}$).
+Therefore, event-driven simulation using presynaptic neuron spike times is assumed to be sufficiently accurate for postsynaptic neuron potential updates and activation.
+
+The process for generating presynaptic neuron activity given in the past study \citep{Masquelier2008a} is reproduced.
+Independent Poisson processes with fluctuating rates are used to model the presynaptic neuron activity.
+Each presynaptic neuron, $j \in J$, has an independent Poisson spiking rate, $r_{j}[t]$, that is time-variant.
+The generation of neuron spikes is performed in discrete time steps, $\Delta t = 1 \si{\milli\second}$.
+The probability of a neuron spiking in each time step is estimated as the neuron spike rate at that time multiplied by the time step length, $Pr(j,t) =  r_{j}[t] \cdot \Delta t$, where the rate $r_{j}[t]$ is in hertz and the time step length $\Delta t$ is in seconds.
+In each time step a computer-generated random number with uniform probability is produced for each presynaptic neuron, $u_{j}[t] \in [0, 1]$, and compared with the probability of a spike in that time step, $u_{j}[t] \leq Pr(j,t)$.
+Each neuron that returns a true comparison then spikes in that time step with an exact time generated with uniform probability in the \SI{1}{\milli\second} time step.
+
+This method of generating Poisson neuron activity is performed independently for each of the $2000$ presynaptic neurons.
+In each time step, each neuron spike rate has a randomly generated acceleration, $\Delta\Delta r_{j}[t]$, with uniform probability in the range $[{-}360,~360] ~\si{\hertz \per \second \per \milli\second}$.
+The velocity of the spike rate of each presynaptic neuron is updated by the full value of the acceleration in each time step, $\Delta r_{j}[t] = \Delta r_{j}[t-\Delta t] + \Delta \Delta r_{j}[t]$.
+Before updating the spike rate, $\Delta r_{j}(t)$ is restricted to the range $[{-}1800,~1800]~\si{\hertz \per \second}$.
+The spike rate for each neuron is then updated, $r_{j}[t] = r_{j}[t-\Delta t] + \Delta r_{j}[t] \cdot \Delta t$.
+All neuron spike rate variables are restricted to the range \SIrange{0}{90}{\hertz}.
+
+The authors of the past study \citep{Masquelier2008a} chose this update process to produce smooth random fluctuations in the presynaptic neuron spike rates.
+During presynaptic neuron activity generation, spikes are also generated for any neuron that has not spiked in the past fifty time steps (\SI{50}{\milli\second}).
+This prevents neurons from remaining silent for more than \SI{50}{\milli\second} and means that all presynaptic neurons selected for the repeating pattern will have at least one spike in the pattern.
+This process of varying the spike rate of each neuron and then generating presynaptic neuron spikes is performed for each time step up to \SI{150}{\second}.
+
+The process for creating the final spike activity for presynaptic neurons that includes a repeating pattern operates on the \SI{150}{\second} of generated neural activity. 
+The process for generating the repeating activity pattern can be summarised:
+\begin{enumerate}
+  \item Input neuron spikes are generated with randomly fluctuating Poisson rates and a maximum silent period of $50$ time steps for \SI{150}{\second} of simulation time;
+  \item The generated activity is divided into sequential \SI{50}{\milli\second} segments;
+  \item One \SI{50}{\milli\second} segment is selected at random as the base pattern of spikes for repetition;
+  \item The spike times of half the presynaptic neurons (designated as pattern neurons) in this segment are copied;
+  \item A \SI{50}{\milli\second} segment is selected at random, excluding segments that contain or are adjacent to a repetition of the pattern;
+  \item The selected segment has the spikes of pattern neurons replaced with the copied spike times with zero-mean, \SI{1}{\milli\second}-standard deviation Gaussian noise applied to spike times;
+  \item Steps 5 and 6 are repeated until one quarter of all \SI{50}{\milli\second} segments have a noisy copy of the spike pattern;
+  \item An additional \SI{10}{\hertz} Poisson activity is then overlaid on the spike activity all presynaptic neurons;
+  \item The resulting \SI{150}{\second} of presynaptic activity is repeated two times to form a set of continuous \SI{450}{\second} spike trains.
+\end{enumerate}
+This process of input neuron activity and hidden pattern generation is performed with different random number generator seed states for each simulation trial to provide variable simulation input conditions.
+An example of the presynaptic neuron activity generated through this process is provided in Figure~\ref{fig:hspd_presynaptic_spike_activity}.
+This generated presynaptic activity is then used to simulate the activity of the postsynaptic neuron.
+
+
+\section{Constructive Algorithms}
+\label{ch:hspd:sec:constructive_algorithms}
+
+The constructive algorithms implemented in simulations presented in this chapter are based on the algorithm for proxy neuron spike-triggered construction (Algorithm~\ref{alg:proxy_neuron_sim_expansion}) presented in Chapter~\ref{ch:proxy_neuron_simulation_for_expansion}.
+Minor changes have been made to the constructive algorithm and are described here.
+
+The high spike rate of input neurons causes the proxy neuron to spike indiscriminately and continuously trigger the construction of neurons.
+Multiple neurons are constructed in each simulation to provide more samples for statistical analysis.
+The maximum number of postsynaptic neurons constructed, $n_{\text{max}}=101$, was selected to provide samples for statistical analysis and to limit consumption of computational resources and memory.
+Once the number of postsynaptic neurons reaches $101$ the proxy neuron is no longer updated nor spikes.
+
+The performance of constructed neurons is compared for three processes of synapse weight calculation:
+\begin{enumerate}
+	\item Specified iterations of additive STDP (Section~\ref{ch:sease:sec:m_iterations_addstdp});
+	\item Gaussian distributions calculated from additive STDP estimates;
+	\item Specified iterations of positive additive STDP with normalisation.
+\end{enumerate}
+The first process is reproduced from Section~\ref{ch:pnsfe:sec:proxy_neuron_simulation_and_neuron_construction} with the initial synapse weight taken from the proxy neuron synapse weights, $w_{\text{proxy},j} = 0.475$.
+The weights of synapses constructed during simulations using the first process are recorded, then the mean and variance of constructed synapse weights can be calculated for specified numbers of additive STDP updates.
+
+The second process for calculating new synapse weights uses values of mean and variance resulting from the first process (estimating past additive STDP updates) to generate random synapse weights with a normal or Gaussian probability density function.
+Weights have been generated using the random number generator \texttt{randn} in \textsc{Matlab} and then clipped to the synapse weight maximum and minimum values, $[0, 1]$.
+Synapse weights drawn randomly with Gaussian probability density functions are used as a control to provide an indication of whether observations can be explained by changes in the mean and variance of constructed synapse weights.
+
+Simulations that calculate synapse weights as estimates of additive STDP or as approximations of Gaussian distributions delay neuron construction to the end of the eligibility window, $t_{\text{c}}=t_{\text{proxy}} + T_{-}$, $T_{-} = 2 \cdot \tau_{-}$ (see Figure~\ref{fig:t_proxy_construction}).
+This ensures that these constructed neurons experience the same initial conditions of presynaptic activity and minimises this as a factor in the differences in outcomes.
+
+\begin{figure}
+\centering
+\includegraphics{fig_t_proxy_construction}
+\caption{A proxy neuron spike time, $t_{\text{proxy}}$, provides an eligibility time window, $[t_{\text{proxy}}-T_{+}, t_{\text{proxy}}+T_{-}] = [t_{\text{proxy}}-\SI{50.4}{\milli\second}, t_{\text{proxy}}+\SI{67.4}{\milli\second}]$, for selecting presynaptic neuron activity for synapse construction. Neuron construction occurs at the end of the eligibility window, $t_{c} = t_{\text{proxy}}+\SI{67.4}{\milli\second}$, for construction with synapse weights calculated from specified iterations of additive STDP and selected from Gaussian distributions. Neuron construction occurs at the proxy neuron spike time for construction with synapse weights calculated from specified iterations of positive additive STDP with normalisation. The proxy neuron has potential variables reset to resting values and does not resume parameter updates until after $t = t_{\text{proxy}}+T_{-}$. This pause in simulation updates of the proxy neuron is indicated by the grey bar between $t_{\text{proxy}}$ and $t_{\text{proxy}}+T_{-}$.}
+\label{fig:t_proxy_construction}
+\end{figure}
+
+The potentiation of synapses from presynaptic neurons with high activity during the repeating pattern increases the likelihood of the postsynaptic neuron responding. 
+High presynaptic spike rates, however, also increase the likelihood of spike triplets, which can result in a net decrease in the synapse weight under additive STDP (when $|\Delta w^{(f,g)}_{i,j}| < |\Delta w^{(f,g+1)}_{i,j}|$ in Equations~\ref{eq:sease_stdp_update_p} and \ref{eq:sease_stdp_update_n}).
+Therefore, construction of synapse weights with an emphasis on potentiation may improve learning success in conditions with high presynaptic spike rates.
+The third synapse weight calculation process only considers presynaptic spikes eligible for the synapse weight calculation in the potentiating time window, that is, $\Delta t_{\text{proxy},j} \in [{-}3 \cdot \tau_{+}, 0)$.
+All other weights remain at the initial value, $w_{\text{proxy,j}}=0.475$, until normalisation.
+
+After the calculation of potentiated synapse weights for construction and before limiting the synapse weights to the maximum value, the synapses are normalised multiplicatively to keep the total or sum of input weights at the initial value,
+\begin{equation}
+	w_{i,j}(t_{\text{c}}) =  w^{\ast}_{i,j}(\Delta t_{\text{proxy},j}) \times 950 / \sum_{j \in J} w^{\ast}_{i,j}(\Delta t_{\text{proxy},j}), \label{eq:hspd_weight_pot_with_norm}
+\end{equation}
+where $w^{\ast}_{i,j}(\Delta t_{\text{proxy},j}) = w_{\text{proxy},j} + M \cdot A_{+} \cdot \exp( \Delta t_{\text{proxy},j}/ \tau_{+})$ and $950$ is the product of the initial synapse weight and the number of synapses ($0.475 \times 2000$).
+
+Simulations that calculate synapses weights as the normalised result of positive STDP updates introduce constructed neurons at the times of the proxy neuron spikes ($t_{\text{c}}=t_{\text{proxy}}$).
+Although neuron construction is not delayed, the proxy neuron updates are paused for the same duration as the first two weight calculation processes ($t>t_{\text{proxy}} + 2 \cdot \tau_{-}$).
+
+For positive STDP with normalisation, presynaptic spikes that occur after the postsynaptic neuron are assumed to be insufficiently correlated with the postsynaptic activity to have a significant effect on the final synapse weight.
+This assumption may be considered an extension of the assumption that presynaptic spikes outside the eligibility window are not correlated with the postsynaptic activity.
+Models of plasticity may include homeostatic mechanisms \citep{Watt2010}; the multiplicative normalisation performed here is not based on a specific mechanism but is a simple process for ensuring the initial postsynaptic spike rate  is approximately equivalent to predefined neurons in non-constructive simulations.
+
+See Figure~\ref{fig:hspd_w_hists} in Section~\ref{ch:hspd:sec:synapse_weight_construction} for histograms of the synapse weights resulting from each of the synapse weight calculation methods and a comparison with synapse weights resulting from non-constructive STDP simulations.
+When neurons are first constructed they are not tuned to the repeating pattern.
+To investigate the performance of constructed neurons in STDP simulations, the constructed neurons are then simulated with synapses adapted using additive STDP.
+
+
+\section{Data Collection and Analysis}
+\label{ch:hspd:sec:data_collection_and_analysis}
+
+Data has been collected and analysed to investigate the effects of varying the postsynaptic neuron activation threshold and varying the synapse weight calculation methods for neuron construction.
+A focus of the data collection and analysis has been the criteria for learning success taken from the past study of STDP \citep{Masquelier2008a}. 
+The reproduced criteria for learning success are based on the following definitions:
+\begin{itemize}
+  \item A true positive is counted for each repetition of the pattern that has one or more postsynaptic neuron spikes inside the \SI{50}{\milli\second} pattern duration. 
+  \item The true positive percentage is calculated by dividing the number of true positives by the number of pattern repetitions in a given period of the simulation.
+  \item A false positive is counted for every postsynaptic neuron spike outside of the \SI{50}{\milli\second} duration of any repetition of the pattern.
+  \item Spike latency is measured for true positives as the time from the start of the pattern to the first postsynaptic neuron spike.
+\end{itemize}
+A postsynaptic neuron achieved learning success if in the last \SI{150}{\second} of the simulation: the true positive rate was greater than $98\%$, the mean spike latency was less than \SI{10}{\milli\second} after the pattern start, and zero false positives were recorded.
+Postsynaptic neuron spike times and pattern times have been recorded in all simulations to determine individual neuron learning success.
+
+The first phase of the investigation examined the performance of non-constructive simulations of STDP for varied postsynaptic neuron activation thresholds (an explanation of the neuron threshold is provided in Section~\ref{ch:pnsfe:sec:synapse_and_postsynaptic_neuron_model}).
+The non-constructive simulations reproduced the network structure of the past study (Figure~\ref{fig:hspd_network_architecture}) but simulated multiple postsynaptic neurons with thresholds from \numrange{500}{600} in increments of \num{5}.
+The postsynaptic neuron spike times were recorded for each of $200$ sets of generated presynaptic activity and compared with the times of presynaptic spike pattern repetition for the calculation of neuron learning success.
+Synapse weights were recorded prior to each of the first $21$ postsynaptic neuron spikes and at the end of the simulation.
+The final total input weight, the number of potentiated synapses and the mean spike latencies were found for each postsynaptic activation threshold and examined for trends and correlation with changes in learning performance.
+
+The second phase of the investigation examined the performance of different synapse weight calculation methods in constructive simulations (Section~\ref{ch:hspd:sec:constructive_algorithms}). 
+The presynaptic activity generated in $100$ of the non-constructive simulations was replicated for each set of constructive simulations.
+A single neuron threshold value, selected from the non-constructive simulations, was used for the proxy neuron and constructed postsynaptic neurons.
+
+The first set of constructive simulations performed used specified iterations of additive STDP ($M=$ \numlist{1;5;10;15;20}) and the presynaptic spike times observed around the proxy neuron spike time to calculate synapse weights (Section~\ref{ch:sease:sec:m_iterations_addstdp}).
+The synapse weights recorded from the first set of constructive simulations were used to calculate Gaussian models to produce synapse weights for the second set of constructive simulations.
+The third set of constructive simulations were performed with the synapse weights calculated using positive STDP with normalisation to the initial total weight (Equation~\ref{eq:hspd_weight_pot_with_norm}).
+In addition to recording the postsynaptic neuron spike times and the synapse weights, the spike times of the proxy neurons (and the times of neuron construction) were recorded.
+
+The overall rates of neuron learning success of constructed neurons were calculated and compared with those of non-constructive simulations performed with the same presynaptic neuron activity.
+The rates of neuron learning success were also examined for neurons constructed with varying proxy neuron spike times relative to the times of repeating patterns.
+
+The effect of performing neuron construction with synapse weights calculated assuming multiple past iterations of STDP has been speculated to improve the speed of learning.
+The process of neuron tuning observed in non-constructive simulations begins with a period of rapid indiscriminate postsynaptic spiking prior to the neuron becoming responsive only to the repeating pattern.
+Therefore, the speed of learning has been related to the number of false positive spikes of the postsynaptic neuron in its early activity.
+The total number of false positives of postsynaptic neurons is recorded in simulations and compared across the different simulation conditions.
+
+The random generation of presynaptic neuron activity for simulations introduces variability between trials.
+Statistics of these simulations are presented visually using box plots that indicate the median result and the first and third quartile.
+Same-trial comparisons of early learning performance and learning success of initial postsynaptic neurons and constructed postsynaptic neurons are also performed to examine inter-trial variability.
+
+The simulations have been performed in \textsc{Matlab} R2014a and R2016a. %\textsuperscript{\textregistered{}}
+
+
+\section{Simulation Results}
+\label{ch:hspd:sec:simulation_results}
+
+Simulation results are divided into sections examining: 
+\begin{enumerate}
+	\item The performance of neurons in non-constructive simulations with varied activation thresholds
+	\item The constructed synapse weights and Gaussian distributions
+	\item The learning success rates of constructive and non-constructive simulations
+	\item The early false positives or speed of learning for increasing $M$ (estimated STDP updates)
+\end{enumerate}
+
+\subsection{Neuron Activation Threshold}
+
+The reproduction of the original, non-constructive simulation studying STDP was investigated for sensitivity in learning success to the postsynaptic neuron activation threshold. %that was not presented in the original paper.
+A threshold $\theta = 500$ (see Equation~\ref{eq:pns_postsynaptic_spike}) was used in the past study \citep{Masquelier2008a} and reported a $96\%$ success rate in $100$ simulations.
+The reproduced simulations found a threshold of $500$ gave the success rate $89\%$ in $200$ simulations.
+The rate of learning success increased for increasing neuron activation threshold up to a maximum of $96\%$ at the threshold of $530$ (Figure~\ref{fig:hspd_success_vs_threshold_astdp}).
+Above the threshold of $530$ the rate of learning success decreases for increasing neuron potential threshold.
+%This neuron threshold was used in the expanding simulations.
+
+%Figure of convex bar chart of test phase learning success rate for increasing potential threshold
+\begin{figure}
+\centering
+\includegraphics{fig_hspd_success_vs_threshold_astdp.pdf}
+\caption{The rate of postsynaptic neuron learning success for non-constructive simulations with increasing postsynaptic neuron activation threshold. Success-rates are normalised to the range $[0,1]$ and calculated from $200$ simulations. }
+\label{fig:hspd_success_vs_threshold_astdp}
+\end{figure}
+
+
+The change in statistics of the total input weights to postsynaptic neurons (Figure~\ref{fig:hspd_total_weight_vs_threshold}) showed small variations without strong trends for the evaluated neuron thresholds.
+The initial total input synapse weight for each postsynaptic neuron was $2000 \times 0.475 = 950$.
+All activation thresholds produced neurons that experienced a significant decrease from the initial total input weight, with median values falling in the range $[363.7, 387.9]$. % before stabilising inside the range $300$ to $550$.
+The total weights were below the activation threshold; therefore, the postsynaptic neurons must require multiple spikes from selected presynaptic neurons in a short space of time.
+
+The statistics for the number of potentiated synapses (weight greater than $0.9$; Figure~\ref{fig:hspd_potentiated_vs_threshold}) also showed small variations without strong trends for the changes in activation threshold.
+The median numbers of potentiated synapses for each postsynaptic neuron fall in the range $[306, 334]$.
+Therefore, the majority of the total input weight is held by the small fraction of potentiated synapses. 
+This agrees with past studies \citep[for example,][]{Song2000} that found neurons tuned with additive STDP resulted in bimodal distributions of synapse weights with concentrations around the maximum ($w_{\text{max}}=1$) and minimum ($w_{\text{min}}=0$).
+
+%Figure: boxplot of the total weight over all neurons for increasing potential threshold
+\begin{figure}
+\centering
+\includegraphics{fig_hspd_total_weight_vs_threshold_astdp.pdf}
+\caption{The final total synapse weight for increasing postsynaptic neuron activation threshold. The box plot represents the first quartile $(q_{1})$, the median, and the third quartile $(q_{3})$ as the bottom, middle and top lines of the box respectively. The whiskers extend to the furthest data point within $q_{1}-3 \cdot (q_{3}-q_{1})$ and $q_{3}+3 \cdot (q_{3}-q_{1})$. Outliers beyond the maximum whisker range are represented as crosses $(+)$.}
+\label{fig:hspd_total_weight_vs_threshold}
+\end{figure}
+
+%Figure: boxplot of the number potentiated synapses (w>0.9) over all neurons for increasing potential threshold
+\begin{figure}
+\centering
+\includegraphics{fig_hspd_potentiated_vs_threshold_astdp.pdf}
+\caption{The final number of potentiated synapses ($w_{i,j}>0.9$) to each postsynaptic neurons for increasing activation threshold. The box plot uses the same format for statistics as Figure~\ref{fig:hspd_total_weight_vs_threshold}.}
+\label{fig:hspd_potentiated_vs_threshold}
+\end{figure}
+
+Phases of postsynaptic neuron activity and learning seen in Figure~\ref{fig:hspd_presynaptic_spike_activity} and described in the past study \citep{Masquelier2008a} correspond to changes in the total input weight. 
+The first phase of postsynaptic activity is rapid indiscriminate spiking.
+This indiscriminate activity is the result of the high initial total input weight, $\sum w_{i,j}(0) = 950$.
+The parameters of the STDP curve (Table~\ref{tab:synapse_postsynaptic_neuron_and_stdp}) have a bias toward synaptic depression, decreasing the total input weight as the postsynaptic neuron spikes.
+
+The second phase of postsynaptic activity occurs when the total input weight has decreased to the point where the postsynaptic neuron ceases to spike in response to the background activity.
+At this critical point, the weight of synapses from presynaptic neurons that are active in the repeating pattern may be sufficient to activate the postsynaptic neuron, otherwise the postsynaptic neuron will cease to respond to input entirely.
+The start of selective spiking initiates a phase of decreasing postsynaptic spike latency relative to the start of the repeating pattern.
+The consistent spiking of the postsynaptic neuron during the repeating pattern results in consistent potentiation of synapses from presynaptic neurons that are active early in the pattern. 
+Synapses from other presynaptic neurons continue to trend towards depression.
+This produces the shift in synapse weights to a bimodal distribution.
+
+The final phase of postsynaptic activity is seen as a stabilisation in the spike latency.
+The stabilisation in the spike latency occurs when the synapse weights have settled into a bimodal distribution.
+Random fluctuations in the postsynaptic spike times and synapse weights may continue indefinitely; however, the random fluctuations have a low probability of causing the subsequent detuning of a postsynaptic neuron for the timescales simulated. 
+
+The total input weights and rates of synapse potentiation recorded show signs of postsynaptic neurons failing to tune to the repeating pattern.
+High final values of total input weight (Figure~\ref{fig:hspd_total_weight_vs_threshold}) can result from the postsynaptic neuron ceasing to spike, which causes the depression of synapses to cease prematurely.
+Zero or low numbers of potentiated synapses (Figure~\ref{fig:hspd_potentiated_vs_threshold}) can also result from the postsynaptic neuron ceasing to spike, which causes the potentiation of synapses to cease prematurely.
+
+%Figure of bar chart increased spike latency for increased potential threshold
+\begin{figure}
+\centering
+\includegraphics{fig_hspd_spike_latency_test_vs_pthr_addSTDP.pdf}
+\caption{The average latency of postsynaptic spikes relative to the start of  repeating patterns during the test period (last \SI{150}{\second}) for increasing postsynaptic neuron activation threshold. The box plot uses the same format for statistics as Figure~\ref{fig:hspd_total_weight_vs_threshold}. Postsynaptic neurons with a true positive rate of less than $98\%$ or any false positives have been excluded from the statistics presented in this figure.}
+\label{fig:hspd_test_latency}
+\end{figure}
+
+The mean spike latencies (Figure~\ref{fig:hspd_test_latency}) show that a significant contributor to the steep reduction in the number of successful neurons is the mean spike latency increasing to more than \SI{10}{\milli\second}.
+The median spike latency increases from \SI{4.90}{\milli\second} at a threshold of $500$ to \SI{10.58}{\milli\second} at a threshold of $600$.
+At an activation threshold of $600$ the conditions for true positive rate greater than $98\%$ and zero false positives were satisfied in $156/200$ simulations ($78\%$).
+The addition of the mean spike latency criterion for learning success reduced the success rate to $49/200$ simulations ($24.5\%$) for the same activation threshold.
+
+
+\subsection{Constructed Synapse Weights}
+\label{ch:hspd:sec:synapse_weight_construction}
+
+Three methods for calculating synapse weights for neuron construction have been described in Section~\ref{ch:hspd:sec:constructive_algorithms}.
+The first method calculates the synapse weights assuming that the observed pattern of presynaptic spike times has repeated a specified number of times and calculates the corresponding additive STDP (see equations in Section~\ref{ch:sease:sec:m_iterations_addstdp}).
+The second method, drawing synapse weights from Gaussian distributions, is based on the mean and standard deviation of synapse weights calculated from the first method.
+The third method assumes that only the presynaptic spikes that produce potentiation were repeated in past synapse updates but that the overall input weight remained constant (implemented with normalisation).
+
+The mean and standard deviation of synapse weights constructed assuming specified iteration numbers of relative spike times and additive STDP were found (Table~\ref{tab:hspd_gaussian_probability_parameters}).
+The first neuron is constructed before many presynaptic neurons have spiked and results in anomalous synapse weights; therefore, the first neuron constructed in simulations has been excluded from the synapse weight results.
+
+%Create a table of the Gaussian distribution parameters.
+\begin{table}
+\caption{Gaussian probability distribution parameters from additive STDP estimation. Parameters for estimated weights and weights initialised from Gaussian models are taken from $2 \times 10^7$ synapses across 100 simulations with 100 postsynaptic neurons. }
+\label{tab:hspd_gaussian_probability_parameters}
+\begin{center}
+\begin{tabular}{ c c c c c c }
+		& \multicolumn{2}{c}{Estimated Weights}	&	&	\multicolumn{2}{c}{Gaussian Parameters} \\
+STDP Iterations & Mean, $\bar{x}$ & Variance, $\bar{s}$ & Gaussian Model & Mean, $\bar{x}$ & Variance, $\bar{s}$ \\
+\hline
+1	&	$0.4729$	&	$0.01103$	& 	1	&	$0.4729$	&	$0.01103$ \\
+5	&	$0.4647$	&	$0.05513$	&	2	&	$0.4646$	&	$0.05513$ \\
+10	&	$0.4543$	&	$0.1103$		&	3	&	$0.4543$	&	$0.1103$ \\
+15	&	$0.4440$	&	$0.1654$		& 	4	&	$0.4441$	&	$0.1648$ \\
+20	&	$0.4337$	&	$0.2201$		&	5	&	$0.4354$	&	$0.2143$ \\
+\hline
+\end{tabular}
+\end{center}
+\end{table}
+
+Histograms of the synapse weights after $10$ and $20$ postsynaptic spikes in non-constructive STDP simulations are presented with the histograms of the synapse weights constructed for the same number of iterations (Figure~\ref{fig:hspd_w_hists}).
+The histograms of the synapse weights resulting from non-constructive simulations of plasticity have been collected from $100$ simulations of $1$ postsynaptic neuron with $2000$ synapses, giving $2\times10^{5}$ synapses in each histogram. 
+All histograms of synapse weights produced through construction have been collected from $100$ simulations with $100$ constructed neurons each with $2000$ synapses, giving $2\times 10^{7}$ synapses in each histogram. 
+
+%Figure of synapse weight histograms from STDP simulation and neuron construction
+\begin{figure}
+\centering
+\includegraphics{fig_hspd_w_hists.pdf}
+\caption{Histograms of individual synapse weights resulting from non-constructive simulations of STDP and from the construction of synapses. Bins have a width of $0.04$ with separate bins for the weight limits $0$ and $1$; the frequency indicates the decimal fraction of all synapse weights within that bin range. Histograms are organised in columns for $10$ and $20$ simulated postsynaptic spikes ($f$) and equal past repetitions of spike times ($M$) assumed in constructive calculations. Methods of producing synapse weights are organised in rows: Top, non-constructive simulation of additive STDP; Second, constructed additive STDP estimates for $M$ past iterations; Third, Gaussian distributions based on constructed additive STDP estimates; and Bottom, constructed estimates of positive STDP for $M$ past iterations with normalisation. }
+\label{fig:hspd_w_hists}
+\end{figure}
+
+Non-constructive simulations had a single postsynaptic neuron, which would initially spike rapidly in response to the high level of presynaptic neuron activity.
+The average time between the first $21$ postsynaptic neuron spikes was \SI{0.0172}{\second}; the $21^{\text{st}}$ postsynaptic spike occurred at an average simulation time of \SI{0.3540}{\second}.
+Synapse weights from non-constructive simulations were recorded prior to the STDP update of the following postsynaptic spike.
+That is, non-constructive simulations have synapse weights recorded just prior to the $11^{\text{th}}$ postsynaptic spike update for $f=10$ and prior to the $21^{\text{st}}$ postsynaptic  spike update for $f=20$.
+Early activity of the predefined postsynaptic neurons may occur during a repetition of the spike pattern; however, the postsynaptic neuron spike latency relative to the spike pattern start varies and will be unlikely to have experienced a precise repetition of the relative spike times.
+
+The synapse weights constructed as estimates of repeated additive STDP can be seen to significantly over-estimate the spreading seen in the non-constructive simulations of STDP for equivalent numbers of postsynaptic neuron spikes (Figure~\ref{fig:hspd_w_hists}).
+This is not unexpected: similar results have been shown in Chapters~\ref{ch:validation_of_stdp_estimation} and \ref{ch:proxy_neuron_simulation_for_expansion} and are the result of assuming no noise in the repetition of relative spike times.
+When presynaptic activity is stochastic, relative spike times do not repeat exactly.
+Instead, plasticity updates can cancel and cause a slow spreading of the weight distribution.
+
+The histograms of synapse weights (Figure~\ref{fig:hspd_w_hists}) show the results of synapse weight construction using Gaussian probability functions and synapse weights calculated from the estimation of additive STDP potentiation with normalisation.
+Parameters for normal distributions are calculated from synapse weight estimates to use in expanding simulations with synapse weights drawn from Gaussian probability distributions as a control (Table~\ref{tab:hspd_gaussian_probability_parameters}).
+A number of synapses weights drawn from the normal distributions exceed the minimum and maximum weights.
+These weights are clipped to the limits and have a small influence on the final synapse weight distributions created.
+The final distributions of all synapse weights drawn from the normal distributions modelled on constructed estimates of $15$ and $20$ iterations of additive STDP were $\bar{x}_{15}=0.4441$ (a difference of $1.8582 \times 10^{4}$), $\bar{s}_{15}=0.1648$ (a difference of ${-}5.8419 \times 10^{4}$), $\bar{x}_{20}=0.4354$ (a difference of $1.6519 \times 10^{3}$), and $\bar{s}_{20}=0.2143$ (a difference of ${-}5.7999 \times 10^{3}$). 
+
+
+\subsection{Neuron Learning Success}
+\label{ch:hspd:sec:neuron_learning_success}
+
+The performance of postsynaptic neurons has been evaluated using the criteria for learning success provided in the past study \citep{Masquelier2008a}.
+Constructive simulations were performed for one hundred presynaptic neuron spike trains and compared against the performance of non-constructive simulations of a postsynaptic neuron for the same presynaptic input (Table~\ref{tab:hspd_test_phase_success_all}). 
+%(Figure~\ref{fig:hspd_success_rate_all}).
+Two observations about the overall learning success rate results are of particular interest: 1) simulations with neuron construction achieve high rates of learning success that are comparable to non-constructive simulations, and 2) increasing iteration numbers in STDP estimates for neuron construction tends to reduce the rate of learning success.
+
+\begin{table}
+\caption{Learning success rates of postsynaptic neurons simulated with one-hundred sets of presynaptic neuron spikes trains. Non-constructive simulations were performed with one postsynaptic neurons with all weights initialised to $w_{i,j}(0)=0.475$. Constructive simulations (STDP Estimates, Gaussian Models, and Normalised STDP Estimates) produced one-hundred postsynaptic neurons in each simulation for a total of $10^5$ postsynaptic neurons.}
+\label{tab:hspd_test_phase_success_all}
+\centering
+\begin{tabular}{ c c c c c }
+% & \multicolumn{2}{c}{Mean} & \multicolumn{2}{c}{Variance}\\
+\parbox[t]{2.3cm}{\centering Iterations, $M$\\Spikes, $f$} & 
+\parbox[t]{2.3cm}{\centering Non-constructive} & 
+\parbox[t]{2.1cm}{\centering STDP \\Estimates} & 
+\parbox[t]{2.1cm}{\centering Gaussian \\Models} & 
+\parbox[t]{3.0cm}{\centering Normalised\\ STDP Estimates} \\
+\noalign{\smallskip}
+\hline 
+\noalign{\smallskip}
+0		&	95.00\%			&	--			&	--			& -- \\
+1 		&	--					&	94.06\%	&	94.49\%	& 94.37\%	\\
+5 		&	--					&	94.40\%	&	94.33\%	& 94.02\%	\\
+10 		&	--					&	93.20\%	&	94.34\%	& 93.94\%	\\
+15 		&	--					&	91.59\%	&	93.10\%	& 93.64\%	\\
+20 		&	--					&	89.32\%	&	91.50\%	& 93.20\%	\\
+\hline
+\end{tabular}
+\end{table}
+
+
+The first observation confirms the primary aim of this study: the simulations of STDP achieve comparable neuron behaviour (learning success) at close to the same rate whether the neurons are constructed or initialised in a non-constructive simulation.
+This is evidence that constructive algorithms can be compatible with simulations of biological neural network that incorporate STDP.
+
+There are several factors that contribute to the second observation, that is, the reduction in neuron learning success rate of STDP estimates for increasing assumed past iterations of spike times:
+\begin{enumerate}
+	\item The influence of the proxy neuron spike time relative to activity in the repeating pattern on the calculation of synapse weights.
+	\item The relative timing of the early spikes of constructed postsynaptic neurons and the resulting STDP updates.
+	\item The overall neuron input weight and the duration of early tuning in response to indiscriminate postsynaptic spiking.
+\end{enumerate}
+The first two items can be examined by viewing the rates of neuron success for changing proxy neuron spike time relative to the start of a pattern repetition (Figures~\ref{fig:hspd_success_v_tp_addstdc}, \ref{fig:hspd_success_v_tp_gaussianstdc} and \ref{fig:hspd_success_v_tp_addstdcnorm}).
+
+\begin{figure}
+\centering
+\includegraphics{fig_hspd_success_v_tp_addSTDC.pdf}
+\caption{The rates of learning success of neurons constructed with additive STDP estimates from proxy neuron spikes, $t_{\text{proxy}}$, relative to the start time of a repeating pattern, $t_{\text{pattern}}$. Synapse weights are calculated to estimate additive STDP for $M=$ \numlist{1;10;20} iterations of activity. The repeating presynaptic spike pattern ends at \SI{0.05}{\second}. The proxy neuron spike time determines the potentiation or depression of constructed synapses using the additive STDP model. Neurons are collected into \SI{10}{\milli\second} time-bins, for example, $[\SI{0}{\milli\second},\SI{10}{\milli\second})$, with numbers of neurons in bins ranging from $467$ to $530$. }
+\label{fig:hspd_success_v_tp_addstdc}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics{fig_hspd_success_v_tp_gaussianSTDC.pdf}
+\caption{The rates of learning success of neurons constructed using Gaussian models of synapse weight distributions and proxy neuron spikes, $t_{\text{proxy}}$, relative to the start time of a repeating pattern, $t_{\text{pattern}}$. Synapse weights are drawn from Gaussian models of synapse weights estimating additive STDP for $M=$ \numlist{1;10;20} iterations of activity. }
+\label{fig:hspd_success_v_tp_gaussianstdc}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics{fig_hspd_success_v_tp_addSTDCnorm.pdf}
+\caption{The rates of learning success of neurons constructed using normalised STDP estimates from proxy neuron spikes, $t_{\text{proxy}}$, relative to the start time of a repeating pattern, $t_{\text{pattern}}$. Synapse weights are calculated to estimate positive additive STDP for $M=$ \numlist{1;10;20} iterations of activity and then normalised. }
+\label{fig:hspd_success_v_tp_addstdcnorm}
+\end{figure}
+
+There is a substantial decrease in the learning success rate (down to $68.30\%$ for $M=20$) for neurons that are constructed using additive STDP estimates from a proxy neuron spike in the first \SI{10}{\milli\second} of the repeating pattern (Figure~\ref{fig:hspd_success_v_tp_addstdc}).
+Presynaptic neuron spikes in the repeating pattern that occur after the proxy neuron spike are in the depressing region of the STDP curve.
+The result can be a magnified depression of synapses from active pattern neurons.
+This increases the chance of the neuron failing to maintain sufficient input weight from pattern neurons to remain active as subsequent STDP updates decrease the total input weight.
+
+A similar drop in the learning success rate is observed in neurons constructed using normalised positive STDP estimates (Figure~\ref{fig:hspd_success_v_tp_addstdcnorm}).
+In this method of synapse weight calculation, depression of synapses occurs through the normalisation process (Equation~\ref{eq:hspd_weight_pot_with_norm}).  
+Synapses that receive a low or zero positive STDP update have synapses weights scaled to lower than the initial value.
+The maximum silent period for the initial generation of presynaptic spikes is \SI{50}{\milli\second} (Section~\ref{ch:hspd:sec:models_and_simulation}).
+However, if a neuron is inactive prior to an inserted repeating pattern and also inactive early in the repeating pattern, the combined neuron inactivity can last for longer than \SI{50}{\milli\second}.
+ 
+Normalised positive STDP estimation depresses the synapses of inactive presynaptic neurons. 
+Therefore, the presence of presynaptic neurons with long silent periods produces a surge in the number of synapses from pattern neurons that remain at the initial weight.
+The lack of neuron activity early in the pattern, however, does not preclude the neuron from having a high rate of activity late in the pattern segment.
+The depression of these synapses reduces the likelihood of the neuron maintaining sufficient input weight from neurons with high activity late in the repeating pattern to achieve learning success.
+A similar surge in synapses that remain at the initial weight (prior to normalisation) appears after the repeating pattern ends; however, this does not produce the same change in the learning success rate as the inactive neurons are those with low activity during the repeating pattern.
+
+
+The synapse weights drawn from Gaussian distributions are independent of the presynaptic activity during construction.
+There are no strong trends in the learning success rate relative to the proxy neuron spike time and repeating pattern time that triggers neuron construction (Figure~\ref{fig:hspd_success_v_tp_gaussianstdc}).
+Nevertheless, peaks appear in the learning success rates for proxy neuron spike times relative to repeating pattern start times, $t_{\text{proxy}} - t_{\text{pattern}}$, within ranges \SIrange{-0.05}{-0.02}{\second} and \SIrange{0.03}{0.07}{\second}. 
+These peaks may be explained as a result of postsynaptic neurons constructed at these times having an increased probability of spiking during a following pattern repetition.
+
+A visual representation of the relationship between the proxy neuron spike, postsynaptic neuron construction and the first postsynaptic neuron spike relative to repeating patterns is provided in Figure~\ref{fig:t_proxy_t_post_patterns}.
+The construction and simulation of a postsynaptic neuron is delayed until $t_{\text{c}} = t_{\text{proxy}}+2 \cdot \tau_{-} = t_{\text{proxy}} + \SI{0.0674}{\second}$.
+The average delay from the neuron construction to the first postsynaptic spike is between \SI{0.0108}{\second} (Gaussian model for $M=1$) and \SI{0.0120}{\second} (Gaussian model for $M=20$). 
+The average total time from proxy neuron spike to the first spike of the constructed neuron is between \SI{0.0782}{\second} and \SI{0.0794}{\second}.
+Therefore, proxy neuron spikes in the bins from \SIrange{-0.05}{-0.02}{\second} result in constructed postsynaptic neurons that first spike in the range \SIrange{0.03}{0.05}{\second}.
+This results in the synapses of neurons active in the repeating pattern receiving the first potentiating update and improving the chances that these synapses will have sufficient weight for successful learning.
+
+\begin{figure}
+\centering
+\includegraphics{fig_t_proxy_t_post_patterns}
+\caption{Example of the sequence of timing of a proxy neuron spike, neuron construction, and first postsynaptic neuron spike relative to a repetition of the pattern in presynaptic activity. The presynaptic activity pattern repeated from \SIrange{0}{50}{\milli\second} is indicated by a grey bar. Subsequent grey bars indicate possible later pattern repetitions. The process for presynaptic activity generation does not allow consecutive pattern repetitions. The $i$th proxy neuron spike occurs $t^{(i)}_{\text{proxy}}=\SI{35}{\milli\second}$ relative to the presynaptic pattern starting at $t_{\text{pattern}}=\SI{0}{\milli\second}$. The proxy neuron spike triggers the construction of postsynaptic neuron $i$ that first spikes \SI{79.4}{\milli\second} after the proxy neuron. }
+\label{fig:t_proxy_t_post_patterns}
+\end{figure}
+
+The peaks in learning success rate for proxy neuron spikes in the bins from \SIrange{0.03}{0.07}{\second} may be the result of postsynaptic neuron spikes first occurring in the range of the next spike pattern repetition in \SIrange{0.11}{0.15}{\second}.
+Given that the procedure for generating the presynaptic activity does not allow the repeating pattern to occur in consecutive segments, pattern repetitions have an increased probability of being separated by one \SI{0.05}{\second} segment of presynaptic activity.
+The dip in learning success rate in the bin $[\SI{0.07}{\second},\SI{0.08}{\second})$ may be due to depression of synapses from pattern neurons when the next pattern repetitions starts two segments later at \SI{0.15}{\second}.
+ 
+Reductions in learning success rate for additive STDP estimates of increasing iterations and the related Gaussian distributions are also correlated with decreasing mean (and total) input weight (Table~\ref{tab:hspd_gaussian_probability_parameters}).
+The past study \citep{Masquelier2008a} indicated that reducing the initial weights (and total weight of synaptic input) in simulations results in a decline in the rate of neuron learning success.
+The graphical depiction of this decrease indicates that for an initial synapse weight of $0.425$ the learning success had reduced to $87/100$.
+This is likely to have contributed to the decline in learning success rates for neurons constructed with STDP estimates and Gaussian-distributed synapse weights.
+The normalisation of STDP potentation estimates results in a constant total neuron input weight for all iteration numbers; this corresponds with smaller decreases in learning success rate. 
+
+\begin{figure}[t]
+\centering
+\includegraphics{fig_hspd_success_sim_addSTDC.pdf}
+\caption{The number of constructed postsynaptic neurons that achieve learning success for each simulation with synapse weights calculated using additive STDP estimation. Data was collected from 100 simulations with 100 neurons constructed for each set of presynaptic neuron spike trains. The number of constructed neurons that achieve learning success are marked with crosses ($+$) and non-constructive simulations that did not achieve learning success are marked with circles ($\circ$). }
+\label{fig:hspd_success_sim_addstdc}
+\end{figure}
+
+
+Examining the learning success rates for individual sets of generated presynaptic activity indicate that the stochastic initialisation of the repeating pattern has a significant impact (Figures~\ref{fig:hspd_success_sim_addstdc}, \ref{fig:hspd_success_sim_gaussianstdc} and \ref{fig:hspd_success_sim_addstdcnorm}).
+Each method for calculating synapse weights (STDP estimates, Gaussian models, and normalised positive STDP estimates) achieved learning success for all constructed neurons in $77/100$ simulations for $M=1$.
+Increasing the number of assumed iterations, $M$, reduced the rate of neuron learning success for all synapse weight calculation methods, but most severely for estimates of additive STDP that include depression.
+For $M=20$, all neurons achieve learning success in $14/100$ simulations with synapse weights calculated using estimates of additive STDP, $43/100$ simulations with synapse weights drawn from Gaussian models, and $71/100$ simulations with synapse weights calculated using estimates of positive additive STDP with normalisation.
+ 
+\begin{figure}[p]
+\centering
+\includegraphics{fig_hspd_success_sim_gaussianSTDC.pdf}
+\caption{The number of constructed postsynaptic neurons that achieve learning success for each simulation with synapse weights drawn from Gaussian distributions modelled on additive STDP estimates. Data was collected from 100 simulations with 100 neurons constructed for each set of presynaptic neuron spike trains. The number of constructed neurons that achieve learning success are marked with crosses ($+$) and non-constructive simulations that did not achieve learning success are marked with circles ($\circ$). }
+\label{fig:hspd_success_sim_gaussianstdc}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics{fig_hspd_success_sim_addSTDCnorm.pdf}
+\caption{The number of constructed postsynaptic neurons that achieve learning success for each simulation with synapse weights calculated using positive additive STDP estimates with normalisation. Data was collected from 100 simulations with 100 neurons constructed for each set of presynaptic neuron spike trains. The number of constructed neurons that achieve learning success are marked with crosses ($+$) and non-constructive simulations that did not achieve learning success are marked with circles ($\circ$). }
+\label{fig:hspd_success_sim_addstdcnorm}
+\end{figure}
+ 
+The non-constructive simulations that fail to achieve learning success correlate with the highest failure rates in constructive simulations (Figures~\ref{fig:hspd_success_sim_addstdc}, \ref{fig:hspd_success_sim_gaussianstdc} and \ref{fig:hspd_success_sim_addstdcnorm}).
+Constructive simulations, however, produce one or more successful postsynaptic neuron in cases where non-constructive simulations fail (Table~\ref{tab:hspd_success_sim}).
+This indicates that neuron construction can improve the overall probability that a pattern will be detected. 
+
+\begin{table}
+\caption{The number of constructive and non-constructive simulations (out of one-hundred) that produced one or more neurons that achieved learning success. Constructive simulations produced one-hundred postsynaptic neurons with varying synapse weight initialisation methods. Non-constructive simulations were performed with one postsynaptic neuron with all weights initialised to $w_{i,j}(0)=0.475$.}
+\label{tab:hspd_success_sim}
+\centering
+\begin{tabular}{ c c c c c }
+% & \multicolumn{2}{c}{Mean} & \multicolumn{2}{c}{Variance}\\
+\parbox[t]{2.3cm}{\centering Iterations, $M$\\Spikes, $f$} & 
+\parbox[t]{2.3cm}{\centering Non-constructive} & 
+\parbox[t]{2.1cm}{\centering STDP \\Estimates} & 
+\parbox[t]{2.1cm}{\centering Gaussian \\Models} & 
+\parbox[t]{3.0cm}{\centering Normalised\\ STDP Estimates} \\
+\noalign{\smallskip}
+\hline 
+\noalign{\smallskip}
+0		& 95	& --	& --	& --	\\
+1 		& --	& 97	& 97	& 98	\\
+5 		& --	& 98	& 97	& 98	\\
+10 		& --	& 97	& 97	& 97	\\
+15		& --	& 97	& 98	& 98	\\
+20		& --	& 98	& 98	& 98	\\
+\hline
+\end{tabular}
+\end{table}
+
+
+\subsection{Neuron Learning Speed}
+
+In the simulated conditions with consistently high overall presynaptic activity, an important aspect of learning is ceasing response to activity that is not part of the repeating pattern.
+The activation of a postsynaptic neuron outside the \SI{50}{\milli\second} pattern of presynaptic neuron activity is recorded as a false positive.
+Therefore, the speed of learning has been estimated using the total number of false positives generated by postsynaptic neurons.
+The distributions of the total false positives of postsynaptic neurons is presented in a series of box plots (Figure~\ref{fig:hspd_total_false_positives}).
+
+%Total false positive box plots.
+\begin{figure}[t]
+\centering
+\includegraphics{fig_hspd_false_pos_boxplot.pdf}
+\caption{Box plots of total false positives of postsynaptic neurons. From left to right: non-constructive simulations of additive STDP; simulations with neuron construction using additive STDP estimates; simulations with neuron construction using Gaussian models of additive STDP estimates; simulations with neuron construction using normalised estimates of positive additive STDP. From top to bottom, the horizontal box lines provide the third-quartile ($q_{3}$), median and first-quartile ($q_{1}$) values. The whiskers extend to the recorded values up to the limits $[q_{1}-2.5 \cdot (q_{3}-q_{1}), q_{3}+2.5\cdot(q_{3}-q_{1})]$. Observations outside this range are indicated as outliers and are represented as crosses ($+$).}
+\label{fig:hspd_total_false_positives}
+\end{figure}
+
+Constructive simulations with synapse weights calculated using estimates of additive STDP and associated Gaussian distributions show declining total false positives for estimates of increasing past iterations of spike times.
+The maximum difference in quartile and median statistics from the estimates of STDP and the associated Gaussian distributions is $1$, with most statistical values being equal.
+The normalised STDP potentiation estimates demonstrate a small increasing trend in the total number of false positives, despite the total synapse weight remaining constant.
+
+The spreading of synapse weight distributions increases the postsynaptic sensitivity to a set of presynaptic neurons and can prolong the response to background presynaptic activity.
+Nevertheless, a reduction in the total input weight is correlated with a decrease in the number of STDP updates that are necessary to depress the input weights below a threshold where background presynaptic activity produces postsynaptic spikes.
+These results indicate that the faster rejection of non-pattern activity is more strongly linked with lower total synaptic input rather than synapse weight estimates.
+
+
+\section{Discussion}
+
+The primary aim of the study presented in this chapter was to demonstrate that constructed neurons can produce the behaviour exhibited by predefined neurons in non-constructive simulation of STDP.
+This aim was met: all the constructive techniques tested produced learning behaviour and performance comparable to the past non-constructive study \citep{Masquelier2008a}.
+This is evidence that neuron construction (based on simulation expansion) will be compatible with a range of computational studies of neuroscience, particularly when implemented in combination with a model of spike-timing-dependent plasticity.
+
+An additional aim of the presented study was the investigation of the effect on learning performance (pattern detection and noise rejection) of synapse weight calculation processes for neuron construction.
+The results collected suggest that the implemented proxy postsynaptic neuron for triggering construction and synapse weight calculations from STDP estimates do not produce an advantage when compared to a normal distribution that approximates the STDP estimates.
+The reduced learning success rate of neurons constructed during the repeating spike pattern with STDP estimates and normalised positive STDP estimates was an unexpected finding (Figures~\ref{fig:hspd_success_v_tp_addstdc} and \ref{fig:hspd_success_v_tp_addstdcnorm}).
+
+% What explanations are there for success and failure?
+The explanation proposed here is that the synapse weight calculations depress synapses from presynaptic neurons that are inactive early and active late in the repeating spike pattern.
+This suggests that a successful synapse weight calculation process should avoid depressing these synapses.
+Alternatively, given that a successful postsynaptic neuron spikes in the first \SI{10}{\milli\second} of the repeating presynaptic activity pattern, performance may be improved by making postsynaptic neurons much more sensitive to the presynaptic neurons that are active immediately before the proxy neuron spike time.
+
+Given the simulation conditions, lower total synaptic input is considered to be the most significant factor in faster rejection of non-pattern activity.
+At the end of non-constructive STDP simulations, postsynaptic neurons had median total input weights in the range $[363.7, 387.9]$.
+This indicates that fast or immediate rejection of background activity may be possible with neurons constructed with lower total input weights.
+
+Even in the event of neuron construction achieving lower success rates, the construction of neurons can improve the overall probability of achieving at least one successful neuron over non-constructive simulations.
+This is indicative of a core advantage that neuron construction provides in spike pattern detection in challenging simulation conditions: construction allows simulations to make continual attempts at detecting new patterns.
+
+The high levels of presynaptic neuron activity in the repeating pattern and background created unfavourable conditions for pattern detection and spike time prediction by the proxy postsynaptic neuron and for the synapse weight calculation processes.
+The conditions of the simulation do not allow for untuned or unbiased neurons and proxy neurons to distinguish the repeated pattern from the background and reject background activity.
+Nevertheless, the proxy neuron spike-triggered construction does ensure that presynaptic activity levels do meet a minimum threshold for activating a constructed neuron.
+This detection of presynaptic activity above a minimum threshold is important in simulations that have larger variation in the presynaptic activity levels. 
+In other conditions for presynaptic activity, surges in activity may consistently indicate the presence of a significant pattern of presynaptic spikes and be effectively detected with an unbiased proxy neuron.
+
+The conditions of the reproduced simulation include some contrivances to increase the difficulty of the learning task to highlight the learning power of STDP; however, these conditions may reduce the overall correspondence with biological systems and warrant some discussion.
+Perhaps most notable is that the average stochastic presynaptic neuron activity of \SI{64}{\hertz} is significantly higher than the average activity observed and predicted in many areas of the mammalian cortex \citep{Shoham2006}.
+The synapse weight calculation processes investigated in this chapter are based upon an STDP model of repeated spike pairings that neglect the effect of high rates of activity \citep[for example,][]{Pfister2006}.
+This is also a potential shortcoming of the past study \citep{Masquelier2008a}, which did not incorporate rate effects into the plasticity model implemented.
+
+Additionally, given the high rate of presynaptic neuron activity and the existence of any repeating activity patterns it would be surprising if there were only a single repeating pattern.
+The capabilities of STDP to facilitate the development of neurons to detect multiple patterns was explored in another past study \citep{Masquelier2008b}.
+This study of competitive pattern detection has been reproduced and extended with algorithms for neuron construction in the next chapter of this thesis.
+
+
+% ---------------------------------------------------------------------------
+%: ----------------------- end of thesis sub-document ------------------------
+% ---------------------------------------------------------------------------

@@ -1,0 +1,541 @@
+% this file is called up by thesis.tex
+% content in this file will be fed into the main document
+
+%: ----------------------- name of chapter  -------------------------
+\chapter{\chaptertitle{4}}
+%\chapter{Validation of STDP Estimation} % top level followed by section, subsection
+\label{ch:validation_of_stdp_estimation}
+%\chaptermark{STDP Estimation}
+
+
+%: ----------------------- paths to graphics ------------------------
+
+% change according to folder and file names
+\graphicspath{{04_validation/figures/}}
+%\ifpdf
+%    \graphicspath{{04_numerical_validation/figures/PNG/}{04_numerical_validation/figures/PDF/}{04_numerical_validation/figures/}}
+%\else
+%    \graphicspath{{04_numerical_validation/figures/EPS/}{01_introduction/figures/}}
+%\fi
+
+%: ----------------------- contents from here ------------------------
+
+
+This chapter presents a numerical validation and investigation of developed equations for calculating weights for constructed synapses.
+The previous chapter developed equations assuming idealised past activity and STDP; the initial validation of the developed equations demonstrates the equivalence of constructed synapse weights and synapse weights resulting from simulating the idealised activity with STDP.
+This is followed by a comparison of the distributions of synapse weights calculated for construction and resulting from STDP simulation under common models of spike noise.
+
+
+\section{Aims}
+
+This thesis aims to produce constructive algorithms that are compatible with common models for simulating biological neural networks.
+The equations developed in Chapter~\ref{ch:simulation_expansion_and_stdp_estimation} for calculating weights for constructed synapses aim to produce plausible synapse weight values for simulations that include additive STDP or multiplicative STDP.
+This chapter presents and compares the weights resulting from calculations for synapse construction and from simulating STDP for ideal and stochastic presynaptic activity.
+
+The first set of investigations presented aim to numerically validate the correctness of developed weight equations for constructed synapses for the idealised activity assumed in development.
+Neural activity and plasticity meets the assumed ideal under the following conditions:
+\begin{enumerate}
+	\item The selected pattern of presynaptic spike times observed in the simulation has occurred a specified number of times, $M$, without variation.
+	\item A postsynaptic neurons spikes once with the same relative spike time for each of the $M$ occurrences of the selected pattern of presynaptic spikes.
+	\item Synapse weights are the result of a specified initial weight adapting under the given model of STDP in response to the $M$ repetitions of the spike pattern.
+	\item All other plasticity that has occurred, including interactions between past repetitions of the observed relative spike times, is negligible.
+\end{enumerate}
+Conditions that conform to these assumptions only allow deterministic synapse weight outcomes; therefore, the results from ideal conditions do not require statistical analysis.
+
+The initial validation will focus on the performance of estimates of increasing specified numbers of spike pattern repetition, $M$.
+Synapse weights will be calculated directly using the equations for synapse construction and iteratively using the associated STDP model.
+The synapse weights are expected to be equal up to the limits of numerical precision.
+
+The calculation of synapse weights that use a continuous variable to find an approximate estimation of multiplicative STDP will also be evaluated.
+The numerical investigation of the continuous-iteration approximation will quantify the error in estimates for ideal conditions. 
+Synapse weight calculations that assume the convergence of additive STDP represent the final result of plasticity.
+The converged weight outcomes do not suit a numerical comparison with the result of low numbers of STDP updates that aim to model plasticity that is in progress.
+The performance of convergence predictions will be revisited in Chapter~\ref{ch:simulation_expansion_for_multiple_spike_patterns} in the context of pattern detection performance.
+
+Determining the correctness of equations that calculate synapse weights as estimates of past STDP is a preliminary step in assessing the applicability of the processes in simulations of biological neural networks.
+If the STDP estimates are equivalent to the outcome of iteratively updating weights for STDP, then under these conditions the synapse weight outcomes have equivalent biological plausibility as the base STDP model.
+
+There is evidence that the relative-timings of neuron spikes can be reliably reproduced for a given stimulus \citep{Masquelier2013}; however, in vivo neuron activity typically appears, and is more safely assumed to be, noisy and variable.
+The second aim of the numerical evaluations presented in this chapter is to investigate the accuracy of STDP estimates when the presynaptic activity is stochastic.
+Two types of stochastic presynaptic activity will be examined:
+\begin{enumerate}
+  \item Gaussian distributions
+  \item Poisson processes
+\end{enumerate} 
+Relative spike times are generated to produce a spike pattern or spike train for each iteration.
+Gaussian distributions are generated through the application of zero-mean Gaussian noise to presynaptic spike times as an approximation of natural variability of time-coded activity.
+Poisson processes may be used to simulate rate-coded neural activity and the random and independent background activation of presynaptic neurons.
+Further details of these stochastic processes will be provided in later sections.
+
+As the presynaptic activity is stochastic, the changes in synapse weight through STDP are also expected to be stochastic.
+As such, Monte Carlo methods (random sampling) will be used to estimate the distribution of adapted and constructed synapse weights that result from Gaussian distributions and Poisson process-based presynaptic spike times.
+A finding of similar distributions of constructed synapse weights with those resulting from iterative STDP updates is considered evidence that the synapse weight calculations produce plausible outcomes for the STDP model.
+The qualitative and quantitative differences in synapse weight distributions resulting from stochastic activity can also be examined as an indication of the limitations of assuming ideal past neural activity. 
+
+
+\section{Models and Methods}
+\label{ch:vose:sec:models_and_methods}
+
+The numerical evaluations are performed with a minimal network architecture for STDP: a set of presynaptic neurons and a single postsynaptic neuron (Figure~\ref{fig:network_architecture}).
+The simulations performed in this chapter specify neuron activity directly in terms of relative spike times.
+Given the direct specification of spike times, neurons do not need additional parameters or variables for simulation.
+The exact specifications for relative spike times are given in the associated sections for simulation results for ideal neural activity, Gaussian-distributed activity, and Poisson processes.
+
+\begin{figure}
+\centering
+\includegraphics{network_architecture_20170724.pdf}
+\caption{Numerical evaluations are performed for a network composed of a set of presynaptic neurons (with total number of neurons $|J|$) and a single postsynaptic neuron (a set with a single member, $|I|=1$).}
+\label{fig:network_architecture}
+\end{figure}
+
+The synapse weights are not functional in the simulations presented in this chapter, but are maintained and updated for the purposes of evaluating the results of STDP models and synapse construction.
+A standard model of synapse weights is used, treating each weight as a single real value, $w_{i,j} \in [w_{\min},w_{\max}] = [0,1]$.
+
+The models of STDP and the equations for synapse weight calculation have been given in Chapter~\ref{ch:simulation_expansion_and_stdp_estimation}; for brevity, this chapter will point to the sections describing these models and equations rather than restate them.
+The nearest-neighbour models of additive STDP and multiplicative STDP are described in Section~\ref{ch:sease:sec:spike_timing_dependent_plasticity}.
+The equations for synapse weight calculations are provided in Section~\ref{ch:sease:sec:calculating_weights_from_stdp}.
+The values of parameters for STDP models and synapse construction (summarised in Table~\ref{tab:stdp_parameters}) have been selected to have similar scale as published references \citep{Gerstner2002, Masquelier2008a}.
+Synapse weight results are collected from STDP model updates and constructed synapses for increasing iteration numbers, $M$.
+Results are truncated to the early stages of synapse weight convergence in additive STDP models and associated construction processes.
+Multiplicative STDP experiences diminishing updates; nevertheless, the same range of iteration numbers is recorded as for additive STDP.
+
+%%%% TABLE OF PARAMETERS
+\begin{table}[!h]
+\caption{Parameters for STDP and synapse construction.}
+\label{tab:stdp_parameters}
+\centering
+%\vspace{0.2cm}
+\begin{tabular}{l c}
+\hline \noalign{\smallskip}
+	$A_{+}$, $A_{-}$			& $0.015$ \tabularnewline
+	$\tau_{+}$, $\tau_{-}$	& \SI{20}{\milli\second} \tabularnewline
+	$w_{\text{min}}$			& $0$ \tabularnewline
+	$w_{\text{max}}$			& $1$ \tabularnewline
+	$w_{i,j}[0]$					& $0.5$ \tabularnewline
+%	$M$ (spike pair)				& $50$ \tabularnewline
+%	$M$ (spike triplet)			& $50$ \tabularnewline
+%	$\theta_{a}$, $\theta_{b}$ 	& $50$ms \tabularnewline
+\hline
+\end{tabular}
+\end{table}
+
+The results of weights from synapse construction and from iterative STDP updates are first compared directly.
+The resulting weights can be visualised individually in the case of ideal activity.
+A quantification of the difference in constructed synapse weights and an equivalent number of STDP iterations for the same relative spike timing can be presented as the residual error,
+\begin{equation}
+ 	e_{i,j}[m] = w^{\text{c}}_{i,j}[m] - {w}_{i,j}[m],
+\label{eq:residual_error}
+\end{equation} 
+where synapse weights calculated for construction and produced from iterative STDP updates are $w^{\text{c}}_{i,j}[m]$ and $w_{i,j}[m]$, respectively.
+The number of iterations of STDP is denoted $m = 1, 2, 3, \dots, M$.
+Note that Chapter~\ref{ch:simulation_expansion_and_stdp_estimation} describes constructed synapse weights as estimates and these calculated weights may also be denoted by $\hat{w}_{i,j}[m]$.
+
+The synapse weights that result from stochastic neural activity are better represented as distributions.
+Histograms are used to represent weight distributions and give a quantitative outcome of the simulations; however, the comparison of resulting distributions is principally qualitative.
+The distributions of synapse weights resulting from input activity drawn from distributions with the same parameters are compared.
+Synapse weight distributions produced from neural activity drawn from Gaussian distributions are grouped and compared for equal mean and standard deviation values.
+The distributions of synapse weights produced from presynaptic activity modelled as Poisson processes may be compared for equivalent spike-rate values.
+
+The parameter values used to generate stochastic presynaptic neural activity are presented in Tables~\ref{tab:gaussian_activity_parameters} and \ref{tab:poisson_activity_parameters}.
+Numerical calculations are performed in \textsc{Matlab}\textsuperscript{\textregistered} R2016b and R2017a. 
+The numerical evaluations make use of the \texttt{randn()} function for randomly generating numbers from a Gaussian distribution and the \texttt{rand()} function to randomly generate numbers from a uniform distribution.
+
+The results of the numerical investigations are divided into sections for ideal activity, activity drawn from Gaussian distributions, and activity generated as Poisson processes.
+The sections first describe the properties and methods of generating the activity then the resulting synapse weights.
+The results for each model of neural activity and method of synapse weight generation are compared and discussed progressively with the presentation of results.
+A high-level discussion of the findings is presented at the end of the chapter.
+
+
+\section{Idealised Spike Times}
+\label{ch:vose:sec:idealised_spike_times}
+
+The first collection of numerical results are performed for the assumed ideal conditions to confirm the correctness of developed equations.
+The calculation of synapse weights assume that the relative spike timings prior to construction are the same for all past STDP updates of significance.
+As such, the presynaptic and postsynaptic activity does not require the simulation of spiking neuron models, only the specification of spike timing for neurons.
+
+\begin{figure}
+\centering
+\includegraphics{fig_ideal_pairs_20170731_151037.pdf}
+\caption{A graphical representation of presynaptic neuron spike times for ideal spike pairs. The spike times of presynaptic neurons are denoted by vertical marks on an associated horizontal line. In ideal activity, presynaptic neurons repeat the same unique relative spike time in each iteration. Presynaptic neurons are ordered in ascending spike times relative to a postsynaptic neuron spike, with spike times increasing in \SI{2}{\milli\second} increments from \SI{-50}{\milli\second} to \SI{50}{\milli\second}. At the postsynaptic spike time and STDP curve discontinuity, $\Delta t_{i,j} \neq 0$, there is no presynaptic neuron spike.}
+\label{fig:ideal_pairs}
+\end{figure}
+
+Unique spike pair or spike triplet timings are generated for each synapse and repeated up to $M=50$ times.
+With the parameters selected for additive STDP (Table~\ref{tab:stdp_parameters}), this number of STDP updates causes synapse weights to begin to saturate at the maximum and minimum limits. 
+The additive and multiplicative STDP models are evaluated with no other activity causing plasticity and no interaction between repetitions of the spike pairs and triplets.
+Synapse weights are also calculated for construction for the equivalent range of STDP iterations.
+
+Results have been grouped in terms of presynaptic activity.
+Numerical evaluations of STDP for ideal activity are presented first for single pairwise interactions: pre-post spiking and post-pre spiking.
+The results from spike triplets, pre-post-pre spike combinations, are then presented.
+The cases without any eligible presynaptic spikes are degenerate (produce no change in synapse weights) and have been excluded for brevity.
+
+
+\subsection{Spike Pairs}
+
+Presynaptic neurons have relative spike times ascending from a minimum of \SI{-50}{\milli\second} in increments of \SI{2}{\milli\second} up to a maximum of \SI{50}{\milli\second}, with the exclusion of the $\Delta t_{i,j}= \SI{0}{\milli\second}$ (no presynaptic neuron spikes at the postsynaptic spike time).
+Relative spike times less than \SI{-50}{\milli\second} or greater than \SI{50}{\milli\second} have a diminishing effect on the synapse weight.
+Figure~\ref{fig:ideal_pairs} presents the relative spike timings of pairs used in numerical evaluations.
+
+The results of additive STDP updates and synapse weight construction are presented in Figure~\ref{fig:astdp_ideal_weights}, displaying the changes in synapse weight in $5$ iteration increments.
+Synapses experiencing rapid plasticity are seen to saturate at the maximum or minimum weight thresholds.
+Under additive STDP, a repeated relative spike timing produces the same synapse weight update in each iteration and can be seen to change linearly for increasing iterations.
+
+\begin{figure}
+\centering
+\includegraphics{fig_ideal_pairs_astdp_20170731_164114.pdf}
+\caption{Left: Synapse weights resulting from additive STDP for $m$ iterations of spike pairs under ideal conditions. Right: Synapse weights resulting from constructive calculations of additive STDP for $m$ iterations of a spike pair. }
+\label{fig:astdp_ideal_weights}
+\end{figure}
+
+The results of repeating additive STDP updates (Equations~\ref{eq:sease_stdp_update_p} and \ref{eq:sease_stdp_update_n}) and synapse weight calculations for construction (Equations~\ref{eq:addSTDP_estimate_positive} and \ref{eq:addSTDP_estimate_negative}) with equivalent numbers of iterations are equal up to numerical precision (Figure~\ref{fig:astdp_ideal_weights}).
+The residual errors of synapse weight estimates for plotted values fall within the range $e_{i,j}[m] \in [-2.776 \times 10^{-15}, 2.655 \times 10^{-15}]$.
+This error is due to the limits of numerical precision of the \texttt{double} floating-point data type used.
+Additive STDP residual error is zero once the weights saturate at the minimum or maximum value and are assigned an exact value.
+
+\begin{figure}
+\centering
+\includegraphics{fig_ideal_pairs_mstdp_20170731_164114.pdf}
+\caption{Left: Synapse weights resulting from multiplicative STDP for $m$ iterations of spike pairs under ideal conditions. Right: Synapse weights resulting from constructive calculations of multiplicative STDP for $m$ iterations of a spike pair. }
+\label{fig:mstdp_ideal_weights}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics{fig_ideal_pairs_mstdp_cae_20170731_164114.pdf}
+\caption{Left: Synapse weights resulting from constructive calculations using a continuous approximation of multiplicative STDP for $m$ iterations of a spike pair. Right: The residual error of the continuous approximations and equivalent iterative calculations of multiplicative STDP. }
+\label{fig:mstdp_ideal_weights_ca}
+\end{figure}
+
+The results of repeating multiplicative STDP updates (Equations~\ref{eq:mstdp_positive} and \ref{eq:mstdp_negative}) and synapse weight calculations for construction (Equations~\ref{eq:mSTDP_estimate_positive} and \ref{eq:mSTDP_estimate_negative}) with equivalent numbers of iterations are equal to numerical precision (Figure~\ref{fig:mstdp_ideal_weights}).
+The residual errors for the constructive weight calculations have recorded values in the range $e_{i,j}[m] \in [-1.277 \times 10^{-15}, 1.332 \times 10^{-15}]$.
+The change in synapse weights under iterated multiplicative STDP updates show similar trends to additive STDP (Figure~\ref{fig:astdp_ideal_weights}).
+The multiplicative weight-dependent term, however, causes the rate of change to decelerate as synapse weights approaches the maximum and minimum weight limits.
+
+The residual synapse weight errors for the continuous approximations of $m$ multiplicative STDP (Figure~\ref{fig:mstdp_ideal_weights_ca}) fall within the range $e_{i,j}[m] \in [-1.176 \times 10^{-3}, 1.176 \times 10^{-3}]$.
+The equations for the continuous iteration approximation of multiplicative STDP updates (see Section~\ref{ch:sease:sec:continuous_approximation_of_mstdp}) have a continuously decreasing rate-of-change.
+The continuous decrease in the rate-of-change results in an under-prediction of the final weight from repeating discrete STDP updates by a small margin. 
+
+
+\subsection{Spike Triplets}
+
+The numerical evaluations of STDP models and estimation methods in response to spike triplets have been performed for a grid of presynaptic neuron spike times before and after the postsynaptic neuron spike.
+The relative spike time of the first spike of the presynaptic neuron, $\Delta t^{(1)}_{i,j}$, is a value from \SI{-50}{\milli\second} to \SI{-2}{\milli\second} in increments of \SI{2}{\milli\second}.
+The relative spike time of the second spike of the presynaptic neuron, $\Delta t^{(2)}_{i,j}$, is a value from \SI{2}{\milli\second} to \SI{50}{\milli\second} in increments of \SI{2}{\milli\second}.
+Each possible combination of presynaptic spike times is assigned to a unique presynaptic neuron. 
+Figure~\ref{fig:ideal_triplets} presents a cross-section of the spike triplets used with presynaptic spikes having a constant delay, $t^{(2)}_{j} - t^{(1)}_{j}=\SI{60}{\milli\second}$, but with different times relative to the postsynaptic spike.
+
+\begin{figure}
+\centering
+\includegraphics{fig_ideal_triplets_20170801_150251.pdf}
+\caption{A graphical representation of presynaptic neurons spiking in pre-post-pre triplets. The presynaptic spike times presented all have a \SI{60}{\milli\second} delay between the first and second spike but different times relative to the postsynaptic spike.} 
+\label{fig:ideal_triplets}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics{fig_ideal_triplets_astdp_20170802_120226.pdf}
+\caption{Left: Synapse weights resulting from additive STDP for $M=50$ iterations of spike triplets under ideal conditions. Right: Synapse weights resulting from constructive calculations of additive STDP for $M=50$ iterations of a spike triplet. }
+\label{fig:ideal_triplet_weights_astdp}
+\end{figure}
+
+Under additive STDP, a pre-post-pre spike triplet results in a net change in the synapse weight in the direction of the spike pair update with greater absolute magnitude.
+This is observed in the final result of $M=50$ iterative updates and equivalent one-shot calculations of synapse weight for construction (Figure~\ref{fig:ideal_triplet_weights_astdp}).
+The residual errors of the additive STDP estimates of plotted values fall in the range $e_{i,j}[M] \in [-5.329 \times 10^{-15}, 5.329 \times 10^{-15}]$.
+This residual error is the result of limits in numerical precision. 
+When synapse weights saturate at the maximum or minimum value the equal assignment of weights reduces the error to zero.
+
+Multiplicative STDP shows a similar trend to additive STDP; however, the multiplicative weight term causes the update values to decrease as the synapse weight approaches the maximum and minimum weight limits (Figure~\ref{fig:ideal_triplet_weights_mstdp}).
+The synapse weight estimates for $M$ discrete iterations of multiplicative STDP are  indistinguishable from the weights produced from performing $M$ multiplicative STDP updates iteratively.
+The residual errors of the discrete solution for $M=50$ iterations of multiplicative STDP have values in the range $e_{i,j}[M] \in [-3.997 \times 10^{-15}, 3.553 \times 10^{-15}]$.
+These errors are due to limits in numerical precision.
+
+The synapse weight calculations using a continuous variable for iterations is not visibly distinguishable from the weights produced through multiplicative STDP updates (Figure~\ref{fig:ideal_triplet_weights_mstdp_ca}); nevertheless, there is a greater residual error in synapse weights calculated for construction using this method.
+The residual errors of the continuous-$m$ approximation of multiplicative STDP fall within the range $e_{i,j}[M] \in [-8.801 \times 10^{-4}, 2.545 \times 10^{-3}]$.
+The residual error shows the highest positive error when both presynaptic spikes are nearest the postsynaptic spike time.
+
+A significant portion of this error can be attributed to the asymptote value calculated for spike triplet case (Equation~\ref{eq:triplet_asymptote_mstdp_ca}) not taking into account the order of presynaptic spikes.
+The first spike pair (pre-post) first increases the weight and changes the multiplicative factor for the second spike pair update (post-pre) that depresses the weight. 
+When the spike pairs have opposite relative spike times and the synapse weight is at the range midpoint, the second update will have a larger multiplicative factor, nudging the asymptote towards depression.
+
+The accuracy of constructed synapse weights could be improved by using the asymptote value found for $M$ discrete iterations of multiplicative STDP (Equation~\ref{eq:triplet_asymptote_mstdp_exact}).
+The difference in calculated asymptote values for the spike triplet with presynaptic spikes at \SI{-2}{\milli\second} and \SI{2}{\milli\second} gives $A_{STa} - A_{ST} = \num{3.416e-3}$.
+The discrepancy in asymptote values is greater than the residual error for that spike triplet ($\num{3.416e-3} > \num{2.545e-3}$). 
+The remaining error may be attributed to the continuous approximation of the rate-of-change of discrete updates, as discussed in relation to the error in spike pair results.
+
+\begin{figure}
+\centering
+\includegraphics{fig_ideal_triplets_mstdp_20170802_120226.pdf}
+\caption{Left: Synapse weights resulting from multiplicative STDP for $M=50$ iterations of spike triplets under ideal conditions. Right: Synapse weights resulting from constructive calculations of multiplicative STDP for $M=50$ iterations of a spike triplet. }
+\label{fig:ideal_triplet_weights_mstdp}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics{fig_ideal_triplets_mstdp_cae_20170802_120226.pdf}
+\caption{Left: Synapse weights resulting from constructive calculations using a continuous approximation of multiplicative STDP for $M=50$ iterations of a spike triplet. Right: The residual error of the continuous approximations and $M=50$ iterative calculations of multiplicative STDP for the same spike triplets. }
+\label{fig:ideal_triplet_weights_mstdp_ca}
+\end{figure}
+
+The synapse weight calculations for construction have been found correct up to margins of numerical precision.
+This confirms the correctness of the equations developed in Chapter~\ref{ch:simulation_expansion_and_stdp_estimation} for the idealised conditions assumed.
+The next sections relax the assumption that the same relative spike timings have repeated, investigating the weights resulting from spike times generated using Gaussian and Poisson process models.
+
+
+\section{Gaussian-Distributed Spike Times}
+\label{ch:vose:sec:gaussian_distributed_spike_times}
+
+The standard assumption in neuroscience is that neuronal activity is highly noisy \citep{Dayan2001, Gerstner2002}; however, there have been observations of the relative spike times of biological neurons being repeatable to within \SI{1}{\milli\second}  \citep{Masquelier2013}.
+Based on the observations of precisely repeatable relative spike times, the equations developed to calculate new weights for constructed synapses (Section~\ref{ch:sease:sec:calculating_weights_from_stdp}) assume no variation in the relative timing of spikes.  
+Nevertheless, some variability in relative spike times is highly probable in biological systems and noise is a standard feature in simulations.
+Relative spike times drawn from a Gaussian or normal probability distribution (Equation~\ref{eq:normal_distribution}) varying around a fixed mean are used here as a model of repeatable but noisy neural activity (for example, see Figure~\ref{fig:gaussian_spikes}). 
+This section presents synapse weight distributions resulting from STDP updates for iterated Gaussian-distributed relative spike times and from synapses constructed estimating an equal number of STDP iterations.
+Equations for STDP and synapse construction from previous sections are reused.
+
+\begin{figure}
+\centering
+\includegraphics{fig_gaussian_spikes_20170803_145913.pdf}
+\caption{A graphical representation of relative spike times of presynaptic neurons drawn from a Gaussian probability distribution. Presynaptic spikes (represented as vertical marks) are drawn from a distribution with a mean $\mu=\SI{-7}{\milli\second}$ and a standard deviation $\sigma=\SI{2}{\milli\second}$.}
+\label{fig:gaussian_spikes}
+\end{figure}
+
+Presynaptic spike times $t_{j}$, $j \in J$, are generated using the standard \textsc{Matlab} function \texttt{randn()} to produce spike times drawn from a normal distribution,
+\begin{equation}
+  N(t,\mu,\sigma) = \frac{1}{\sigma \sqrt{2 \pi}} \exp \Big( - \frac{(t-\mu)^{2}}{2 \sigma^{2}} \Big), \label{eq:normal_distribution}
+\end{equation}
+with standard deviation $\sigma$ (variance $\sigma^{2}$) around the mean relative spike time $\mu$.
+Gaussian distributions can be defined by their mean and standard deviation; therefore, these are treated as the variables of interest for the examination of weight distributions developed through iterative STDP updates and calculations for constructed synapses.
+
+Numerical evaluations are performed to collect synapse weight distributions developed from Gaussian presynaptic spike times with standard deviations $\sigma=$ \SI{1}{\milli\second}, \SI{2}{\milli\second} and \SI{5}{\milli\second} and mean relative spike timing from $\mu=$ \SI{-40}{\milli\second} to \SI{40}{\milli\second} in \SI{1}{\milli\second} increments.
+Numerical evaluations of Gaussian-distributed activity are performed for $|J|=10^6$ presynaptic neurons.
+Therefore, $10^6$ spike times are generated for each STDP update iteration (up to $M=40$).
+An additional set of spike times is generated once for the calculation of synapse weights for construction. 
+
+Numerical evaluations are performed for each combination of mean and standard deviation parameter values: $3$ standard deviation values and $81$ mean spike times gives $243$ combinations of parameter values.
+The $243$ combinations of parameter values are tested for additive STDP updates (Equations~\ref{eq:sease_stdp_update_p} and \ref{eq:sease_stdp_update_n}), additive STDP construction (Equations~\ref{eq:addSTDP_estimate_positive} and \ref{eq:addSTDP_estimate_negative}), multiplicative STDP updates (Equations~\ref{eq:mstdp_positive} and \ref{eq:mstdp_negative}) and multiplicative STDP construction (Equations~\ref{eq:mSTDP_estimate_positive} and \ref{eq:mSTDP_estimate_negative}), giving a total $972 \times 10^6$ generated synapse weights.
+The ranges of parameter values have been summarised in Table~\ref{tab:gaussian_activity_parameters}.
+The parameters for initial weights and STDP are unchanged from the idealised activity calculations (Table~\ref{tab:stdp_parameters}).
+Note that evaluations of continuous-iteration approximations of $M$ multiplicative STDP updates have been omitted for brevity.
+
+\begin{figure}
+\centering
+\includegraphics{fig_gaussian_w_hist_ex_astdp_20170803_145913.pdf}
+\caption{Example of a grey-scale image representation of synapse weight distributions resulting from Gaussian-distributed presynaptic activity. Left: Grey-scale image representation of synapse weight distributions resulting from additive STDP (addSTDP). Each column of pixels corresponds to a histogram of the synapse weights for that mean relative spike time. The darker pixels in the image correspond to the histogram bins with higher numbers of samples. Right: The histogram of synapse weight values for mean relative spike time \SI{-7}{\milli\second} (indicated by the vertical line in the image on the left), a standard deviation of \SI{5}{\milli\second} and $M=40$ iterations of additive STDP.}
+\label{fig:example_image_histogram}
+\end{figure}
+
+\begin{table}
+\caption{Gaussian parameters for presynaptic activity.}
+\label{tab:gaussian_activity_parameters}
+\centering
+%\vspace{0.2cm}
+\begin{tabular}{l >{\centering}p{8cm}<{\centering}}
+\hline \noalign{\smallskip}
+\multicolumn{2}{c}{Gaussian} \tabularnewline
+\hline \noalign{\smallskip}
+	$|J|$			& $10^6$ \tabularnewline
+	$M$			& $40$ \tabularnewline
+	$\mu$			& \SIrange{-40}{40}{\milli\second} in \SI{1}{\milli\second} increments \tabularnewline
+	$\sigma$		& \SIlist{1;2;5}{\milli\second} \tabularnewline
+\hline
+\end{tabular}
+\end{table}
+
+A distribution of synapse weights is produced for each combination of parameters for Gaussian-distributed spike times, STDP model and constructive calculations.
+Frequencies of synapse weight values for each distribution were found by dividing the weight range, $[0,1]$, into $50$ bins with width $0.02$; synapse weights at the limits were included in the end bins.
+The bin counts for a distribution are presented as a column of pixels in a grey-scale image (Figure~\ref{fig:example_image_histogram}); darker pixels in a column indicate a higher relative frequency of synapses in that bin.
+A grey-scale image grouping the synapse weight distributions has been generated for the results of STDP updates and calculations for synapse construction for each standard deviation value for spike times.
+
+\begin{figure}[t]
+\centering
+\includegraphics{fig_gaussian_w_hist_im_astdp_20170803_145913.pdf}
+\caption{Weight distributions from additive STDP (left) and constructed synapses (right) for an equivalent number of iterations ($M=40$) of Gaussian-distributed presynaptic spike times. The synapse weight range, $[0,1]$, is divided evenly into bins with width $0.02$. (See Figure~\ref{fig:example_image_histogram} for an explanation of grey-scale image representations of synapse weight distributions.)}
+\label{fig:astdp_gaussian}
+\end{figure}
+
+The distribution of weights developed through iterative calculations of additive STDP updates (Figure~\ref{fig:astdp_gaussian}) and multiplicative STDP updates (Figure~\ref{fig:mstdp_gaussian}) fall into curves with similar shapes to those produced from idealised spike times (Figures~\ref{fig:astdp_ideal_weights} and \ref{fig:mstdp_ideal_weights}).
+The results of Gaussian-distributed activity differ most from the ideal around the discontinuity in the STDP curve at $\Delta t_{i,j}=0$.
+The synapse weight distributions produced from iterative updates transition from above the initial weight to below initial weight as the mean spike time increases over $\Delta t_{i,j}=0$.
+As the variance of spike timing increases, this transition region spreads further from the STDP curve discontinuity. 
+The synapse weight distributions at each mean spike time (represented by pixel columns) also spread more widely for increasing spike time variance.
+The increase in the spike time variance results in spikes being more likely to occur in both the depressing and potentiating regions of the STDP curve for a wider range of mean spike times.
+
+\begin{figure}[t]
+\centering
+\includegraphics{fig_gaussian_mean_w_astdp_20170807_163832.pdf}
+\caption{Top: Mean synapse weights from additive STDP updates and synapse weight construction for Gaussian-distributed presynaptic spike times. Marker darkness indicates the spike time standard deviation value: from darkest to lightest, $\sigma =$ \SIlist{1;2;5}{\milli\second}. Bottom: The difference in mean weight values (mean constructed synapse weight minus mean weight after final STDP update). Markers indicate calculated values; lines are only included for visibility. }
+\label{fig:astdp_gaussian_mean}
+\end{figure}
+
+The constructed synapse weights for additive STDP (Figure~\ref{fig:astdp_gaussian}) and multiplicative STDP (Figure~\ref{fig:mstdp_gaussian}) produce bimodal distributions around the relative spike time of zero, $\Delta t_{i,j}=0$.
+The distributions of relative spike times with a mean near $\Delta t_{i,j}=0$ can have a substantial frequency of occurrences in both the positive and negative regions of the STDP update curve (Figure~\ref{fig:stdp_curve}).
+Weight calculations for synapse construction based on these spike time distributions result in a bimodal distribution of synapse weights.
+The magnitude of the STDP update value is also largest around the relative spike time of zero, producing synapse weight estimates with the largest possible distance between the positive and negative modes.
+The additive STDP estimates are limited to the maximum and minimum weight values, clipping the distributions of synapse weights.
+The constructed weights from estimations of additive STDP are calculated further from the initial weight than multiplicative STDP estimates for the same variance due to the attenuating effect of the multiplicative factor.
+
+\begin{figure}[t]
+\centering
+\includegraphics{fig_gaussian_w_hist_im_mstdp_20170803_145913.pdf}
+\caption{Weight distributions from multiplicative STDP (left) and constructed synapses (right) for an equivalent number of iterations ($M=40$) of Gaussian-distributed presynaptic spike times. The synapse weight range, $[0,1]$, is divided evenly into bins with width $0.02$.}
+\label{fig:mstdp_gaussian}
+\end{figure}
+
+These outcomes indicate that the parameter calculation methods developed from STDP models have a heightened sensitivity to spike time noise in time-coded neural activity.
+The bimodal distributions of constructed synapse weights around the STDP curve discontinuity is significantly different from unimodal distributions produced from iterative updates.
+The mean of the synapse weights produced through STDP updates and construction at each mean spike time, however, are within a small margin (Figures~\ref{fig:astdp_gaussian_mean} and \ref{fig:mstdp_gaussian_mean}).
+Although the difference in individual synapses may be significant, if the average or total weight of input synapses has a similar value the behaviour of the resulting simulated neuron may be similar.
+The behaviour of simulated neurons with updated and constructed weights will be investigated in Chapter~\ref{ch:proxy_neuron_simulation_for_expansion}.
+
+
+\section{Poisson Process Presynaptic Activity}
+\label{ch:vose:sec:poisson_process_presynaptic_activity}
+
+Poisson processes can be used to model rate-coded neural activity or random spontaneous activity in neurons.
+The nearest-neighbour models of STDP implemented only update a synapse for the last presynaptic spike before and the first presynaptic spike after the postsynaptic spike; therefore, spike times are generated for one presynaptic spike before and one presynaptic spike after the postsynaptic spike time for each iteration of STDP updates.
+It is assumed that the time between postsynaptic spikes is long enough that there is no interference between these events.
+See Figure~\ref{fig:poisson_spikes} for an example of spike triplets generated as Poisson activity for the numerical investigations presented.
+
+\begin{figure}
+\centering
+\includegraphics{fig_gaussian_mean_w_mstdp_20170807_163832.pdf}
+\caption{Top: Mean synapse weights from multiplicative STDP and construction for Gaussian-distributed presynaptic spike times. Marker darkness indicates the spike time standard deviation value: from darkest to lightest, $\sigma =$ \SIlist{1;2;5}{\milli\second}. Bottom: The difference in mean weight values (mean constructed synapse weight minus mean weight after final update). Markers indicate calculated values; lines are only included for visibility.}
+\label{fig:mstdp_gaussian_mean}
+\end{figure}
+
+The presynaptic spike times generated as Poisson processes (from exponential probability distributions) are controlled by the rate variable, $\lambda$.
+Recall that the models of STDP being investigated do not consider the spike rate when calculating the resulting plasticity.
+Spike times are generated for a large number of presynaptic neurons ($|J|=10^{6}$) to improve the accuracy of the histogram in approximating the probability distribution of synapse weights. 
+Construction is performed on distinct presynaptic spike times drawn from the same statistical distributions to minimise any correlation from sharing randomly generated values.
+
+%http://luc.devroye.org/rnbookindex.html
+In a Poisson process, the probability of different times between spikes can be represented as an exponential distribution.
+Spike times may be generated from some manipulation of the exponential cumulative distribution function,
+\begin{equation}
+  f(t, \lambda) = \begin{cases} 1 - \exp(-\lambda \cdot t) & \text{if } t \geq 0, \\
+    0 & \text{if } t < 0, \end{cases}
+\end{equation}
+where the calculated value $f(t,\lambda)$ is the expected percentage of samples with a value less than $t$ given an event rate $\lambda$.
+A sample time, $t$, can be generated by taking the inverse of the exponential distribution function and supplying a value drawn from a uniform distribution, $U \in [0,1]$, in place of the percentage $f(t,\lambda)$, 
+\begin{equation}
+  t = \frac{-\ln(U)}{\lambda}.
+\end{equation}
+The value of $t$ generated can be treated as the time until the next spike; therefore, the next presynaptic spike time may be calculated by adding $t$ to the previous spike time.
+The only variable that can be controlled in the Poisson process is the spike rate, $\lambda$.
+
+\begin{figure}
+\centering
+\includegraphics{fig_poisson_spikes_20170808_154813.pdf}
+\caption{A graphical representation of presynaptic neuron spike times in pre-post-pre triplets generated using an inverse exponential distribution to approximate a Poisson process with a rate of \SI{20}{\hertz}. All presynaptic neurons have spikes before and after the postsynaptic neuron; however, some presynaptic spikes are outside the time window presented.}
+\label{fig:poisson_spikes}
+\end{figure}
+
+The time from the first presynaptic neuron spike to the postsynaptic neuron spike, $\Delta t^{(1)}_{i,j}$, and time from the postsynaptic neuron spike to the second presynaptic neuron spike, $\Delta t^{(2)}_{i,j}$, are calculated,
+\begin{align}
+	\Delta t^{(1)}_{i,j} &= \frac{\ln(U)}{2 \cdot \lambda} \text{ and} \\
+	\Delta t^{(2)}_{i,j} &= \frac{-\ln(U)}{2 \cdot \lambda}.
+\end{align}
+Note that the time to presynaptic spikes is calculated from the postsynaptic spike time rather than a presynaptic spike time.
+The absence of a presynaptic spike at $t=0$ effectively doubles the average time between presynaptic spikes; therefore, to compensate, the rate variable $\lambda$ is multiplied by two.
+
+Numerical evaluations have been performed to investigate the effect of increasing rate on synapse weights developed.
+For the purposes of this investigation, simulations have been conducted to find weight distributions developed from Poisson processes at \SIlist{5;10;20;100}{\hertz}. 
+Numerical evaluations of Poisson presynaptic activity are performed for $|J|=10^6$ presynaptic neurons.
+Therefore, $2 \times 10^6$ spike times are generated for each iteration (up to $M=40$) and for STDP estimates.
+These numerical studies calculated $10^6$ synapse weights for each plasticity model (additive STDP and multiplicative STDP) and constructed specified iteration at each spike rate value ($\lambda =$ \SIlist{5;10;20;100}{\hertz}).
+This gives a total of $16 \times 10^6$ generated synapse weights.
+The resulting synapse weights are presented as histograms (Figures~\ref{fig:astdp_poisson} and \ref{fig:mstdp_poisson}).
+
+\begin{table}
+\caption{Poisson process parameters for presynaptic activity.}
+\label{tab:poisson_activity_parameters}
+\centering
+%\vspace{0.2cm}
+\begin{tabular}{l >{\centering}p{8cm}<{\centering}}
+\hline \noalign{\smallskip}
+\multicolumn{2}{c}{Poisson} \tabularnewline
+\hline \noalign{\smallskip}
+	$|J|$			& $10^6$ \tabularnewline
+	$M$				& $40$ \tabularnewline
+	$\lambda$	& \SIlist{5;10;20;100}{\hertz} \tabularnewline
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}
+\centering
+\includegraphics{fig_poisson_w_hist_astdp_20170808_154813.pdf}
+\caption{Weight distributions from additive STDP (left) and constructed synapses (right) for an equivalent number of iterations of Poisson presynaptic spike times. The histogram bin width is $0.02$ with the middle of the centre bin on the initial weight, $w[0]=0.5$.}
+\label{fig:astdp_poisson}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics{fig_poisson_w_hist_mstdp_20170808_154813.pdf}
+\caption{Weight distributions from multiplicative STDP (left) and constructed synapses (right) for an equivalent number of iterations of Poisson presynaptic spike times. The histogram bin width is $0.02$ with the middle of the centre bin on the initial weight, $w[0]=0.5$.}
+\label{fig:mstdp_poisson}
+\end{figure}
+
+Histograms of synapse weights produced from iterative updates of additive and multiplicative STDP show the weights cluster around the initial weight, $w[0]=0.5$, for all spike rates simulated (Figures~\ref{fig:astdp_poisson} and \ref{fig:mstdp_poisson}).
+Poisson activity results in spike times occurring in exponential distributions in the positive update and negative update regions.
+Over the course of multiple STDP updates the positive and negative changes largely cancel, resulting in weights most frequently falling within the centre histogram bin (centred on the initial weight).
+Asymmetry appears in the histogram results for multiplicative STDP due to negative updates (Equation~\ref{eq:mstdp_negative}) tending to have a larger multiplicative factor from the earlier positive update (Equation~\ref{eq:mstdp_positive}).
+
+Low spike rates give a low likelihood of weight updates of significant magnitude; therefore, there is a low likelihood of large overall changes in the synapse weight.
+Here, an update is considered to have a significant magnitude if $\tau_{+} < \Delta t_{i.j} < \tau_{-}$.
+As the spike rates increase a greater number of weight updates have a significant magnitude; therefore, the synapse weights have a higher likelihood of drifting away from the initial value.
+If the spike rate continues to increase, all weight updates are likely to have a high absolute magnitude and become more likely to cancel overall.
+This is observed in the synapse weight distributions that cease to widen (Figure~\ref{fig:astdp_poisson}) and start to cluster more tightly around the initial weight (Figure~\ref{fig:mstdp_poisson}) from $\lambda=$ \SIrange{20}{100}{\hertz}.
+
+Constructed synapse weights can be seen to fall into substantially wider distributions (Figures~\ref{fig:astdp_poisson} and \ref{fig:mstdp_poisson}).
+The assumption of multiple iterations in construction amplifies the update from the observed spike times; therefore, low spike rates can still result in wide distributions of synapse weights.
+In the case of additive STDP, the width of the distribution may be limited by hard weight limits (Figure~\ref{fig:astdp_poisson}).
+In the case of multiplicative STDP, the multiplicative factor keeps the synapse weights more tightly clustered around the initial weight (Figure~\ref{fig:mstdp_poisson}).
+As the spike rate increases from \SIrange{5}{20}{\hertz} the likelihood of synapses remaining at approximately the initial weight decreases.
+However, as the spike rate continues to increase, the likelihood of positive and negative STDP updates for the same synapse approximately cancelling increases.
+At a spike rate of \SI{100}{\hertz} the distribution of constructed synapse weights has clustered more closely around the initial synapse weight.
+
+
+\section{Discussion}
+
+The numerical calculations performed with ideal neural activity (Section~\ref{ch:vose:sec:idealised_spike_times}) have produced equal synapse weights (up to the limits of numerical precision) through construction and STDP updates for equivalent iterations.
+This successful numerical validation confirms that the equations for calculating constructed synapse weight (Section~\ref{ch:sease:sec:calculating_weights_from_stdp}) are correct for the assumed ideal conditions. 
+Stochastic distributions of presynaptic neuron activity have been used to model inter-spike-train variability and random neural activity seen in biological neural networks.
+Stochastic presynaptic activity results in substantial differences in the distributions of synapse weights resulting from STDP updates and from constructive calculations.
+The iterative updating of synapses using additive STDP (Equations~\ref{eq:sease_stdp_update_p} and \ref{eq:sease_stdp_update_n}) and multiplicative STDP (Equations~\ref{eq:mstdp_positive} and \ref{eq:mstdp_negative}) models demonstrates a resistance to the stochastic noise models, whereas synapse weight calculations for construction assume the observed spike times repeat without noise and result in an amplification of any noise.
+
+A simulation of a biological neural network may find the calculated synapse weights sufficiently biologically plausible for inclusion despite the initial distribution of weights not accounting for noise; this is likely to be largely dependent on the specific requirements of the model.
+This sensitivity to noise may be an issue if an application requires synapse weight distributions that closely match those that result from iterative STDP updates in the presence of stochastic activity.
+It may be possible to improve the calculations of synapse weights by incorporating models of noise or basing calculations on multiple observations of neuron activity.
+The development and study of alternative approaches to synapse weight  calculation for construction is a significant topic of research in its own right.
+This thesis will restrict investigations to minor refinements of the parameter calculation methods presented.
+
+Construction may provide significant benefits even if the initial result of construction does not achieve the desired behaviour or learning task.
+To reiterate earlier points, construction provides an approach to: 1) automatically select an appropriate number of neurons and synapses and 2) allow the neural network to dynamically accommodate changing conditions.
+The immediate improvement in the model performance from the addition of a neuron or synapses may be treated as a secondary goal.
+A constructed neuron that has poor initial performance may still produce an improvement after parameter adaptation (models of plasticity or gradient descent). 
+This is studied in Chapter~\ref{ch:hidden_spike_pattern_detection} (\chaptertitle{6}).
+
+Synapse weight distributions give an indication of the potential error in constructed estimates of past STDP; however, the performance of a constructed neuron in the network is more directly dependent on the neuron activity.
+When the results are averaged over a large numbers of synapses, the mean or total synaptic weight resulting from STDP updates and constructed estimates match closely.
+Small peaks in error are observed around the STDP curve discontinuity for Gaussian-distributed spike times (Figures~\ref{fig:astdp_gaussian_mean} and \ref{fig:mstdp_gaussian_mean}).
+In applications where the spike patterns are distributed over a large number of synapses, the similarity in the average synapse weight may result in similar levels of overall neuron activity.
+
+The simulation of STDP in noisy conditions produced narrow distributions of synapse weights around an average value.
+If all synapse weights are similar, the neuron may not be selective in its response to any specific combination of input activity.
+The wider distributions and bimodal distributions produced through constructive synapse weight calculations, however, bias neurons to respond to specific presynaptic neurons with potentiated synapses.
+The construction of neurons with distinct activity characteristics in noisy conditions may be advantageous.
+The behaviour of constructed postsynaptic neurons will be investigated further in the remainder of this thesis.
+
+The numerical evaluations performed in this chapter incorporated a known postsynaptic neuron spike time.
+In unsupervised learning, the postsynaptic spike time will not be provided.
+The performance evaluation processes to trigger construction may be designed to provide a prediction of the postsynaptic neuron spike time.
+The next chapter develops a method for evaluating performance and predicting postsynaptic neuron spike times through the simulation of a spiking neuron model.
+Construction of spiking neurons will be performed and the activity of constructed neurons will be compared with neurons that have had synapses updated through STDP for the same number of postsynaptic spikes.
+
+
+
+% ---------------------------------------------------------------------------
+%: ----------------------- end of thesis sub-document ------------------------
+% ---------------------------------------------------------------------------
+

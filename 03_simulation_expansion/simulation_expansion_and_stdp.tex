@@ -1,0 +1,667 @@
+% this file is called up by thesis.tex
+% content in this file will be fed into the main document
+
+\providecommand{\NPRE}[1]{N^{(#1)}_{\text{pre}}}
+\providecommand{\NPOST}[1]{N^{(#1)}_{\text{post}}}
+\providecommand{\SYNS}[1]{S^{(#1)}}
+
+%: ----------------------- name of chapter  -------------------------
+\chapter{\chaptertitle{3}} % top level followed by section, subsection
+\label{ch:simulation_expansion_and_stdp_estimation}
+
+%\chaptermark{Simulation Expansion}
+
+
+%: ----------------------- paths to graphics ------------------------
+
+% change according to folder and file names
+\graphicspath{{03_simulation_expansion/figures/}}
+%\ifpdf
+%    \graphicspath{{03_simulation_expansion/figures/PNG/}{03_simulation_expansion/figures/PDF/}{03_simulation_expansion/figures/}}
+%\else
+%    \graphicspath{{03_simulation_expansion/figures/EPS/}{X/figures/}}
+%\fi
+
+%: ----------------------- contents from here ------------------------
+
+This chapter introduces and defines the concepts of simulation expansion and contraction and develops theory for designing constructive algorithms that are compatible with simulations of biological neural networks.
+These conceptual and theoretical developments form important foundations for the novel constructive algorithm processes developed in this thesis.
+This chapter then presents novel constructive algorithm processes for calculating synapse weights from standard mathematical models of spike-timing-dependent plasticity (STDP).
+
+
+\section{Simulation Expansion and Contraction}
+\label{ch:sease:sec:simulation_expansion_and_contraction}
+
+This section develops definitions of the processes of simulation expansion and contraction and contrasting definitions of construction and pruning.
+Simulation expansion and contraction are described in terms of the transfer of neurons and synapses between sets: the sets of simulated neurons and synapses and the sets of surrounding neurons and synapses.
+This interpretation of adding and removing neurons from an ANN can avoid the biological implausibility of instantaneously creating or pruning neurons, even when the existence of neurons is hypothetical.
+The definitions of expansion and construction overlap when the transfer occurs with sets of hypothetical neurons and synapses.
+Principles and assumptions for performing neuron construction and pruning that are equivalent to expansion and contraction are developed.
+
+
+\subsection{The Simulated and Surrounding Network}
+
+Mammalian brains may be comprised of hundreds of millions to over one hundred billion neurons \citep{Herculano-Houzel2009}.
+However, simulations of biological neural networks, and artificial neural networks more generally, often have many orders of magnitude fewer neurons than even small biological brains.
+In this context, an ANN may be viewed as a small subset within a larger neural system (Figure~\ref{fig:ann_in_large_neural_system}).
+A set-theory perspective of ANNs can be used to define a set of neurons that are simulated and a set of neurons that are not simulated.
+
+% figure of simulated and surrounding neural network
+\begin{figure}
+\centering
+\includegraphics{ann_in_large_neural_system_rev02.pdf}
+\caption{Diagram of the relationship of the set of simulated neurons in an ANN, $N_{\text{sim}}$, and the set of all neurons in the large neural system, $N$. The surrounding neurons, $N_{\text{sur}}$, are the neurons in $N$ that are not simulated. Here the set of neurons in computer memory, $N_{\text{mem}}$, is equal to the simulated set. The diagram omits synapses for simplicity.}
+\label{fig:ann_in_large_neural_system}
+\end{figure} 
+
+The neurons and synapses in the ANN can be defined as members of sets of simulated neurons and simulated synapses.
+\begin{definition}
+	The sets of simulated neurons, $N_{\text{sim}}$, and simulated synapses, $S_{\text{sim}}$, are the neurons and synapses stored in memory and participating in the ANN operation.
+\end{definition}
+Assuming that the ANN is comprised of sets of neurons and synapses that exist within a large neural system with many other neurons and synapses, a pair of sets may be defined for the large neural system.
+\begin{definition}
+	Sets $N$ and $S$ represent the sets of all neurons and all synapses in a neural system and may include hypothetical neurons and synapses as well as those in memory.
+\end{definition}
+The neurons and synapses that are in the large neural system but not in the simulated sets may also be defined.
+\begin{definition}
+	The sets of surrounding neurons, $N_{\text{sur}}$, and surrounding synapses, $S_{\text{sur}}$, are any neurons and synapses in $N$ and $S$ that do not participate in the ANN operation.
+\end{definition}
+
+An important point in differentiating between definitions of neuron construction and pruning and simulation expansion and contraction is the existence of neurons in memory and the assumed existence of hypothetical neurons.
+\begin{definition}
+	The sets of neurons in memory, $N_{\text{mem}}$, and synapses in memory, $S_{\text{mem}}$, are the neurons and synapses with representations stored in the computer memory.
+\end{definition}
+The simulated neurons and synapses, $N_{\text{sim}}$ and $S_{\text{sim}}$, necessarily have some representation in memory to participate in the operation of the ANN.
+The surrounding neurons and synapses, $N_{\text{sur}}$ and $S_{\text{sur}}$, do not participate in the ANN operation and therefore are not required to be stored in memory.
+Instead, the surrounding neurons and synapses can be hypothetical constructs that are used to guide the design of the ANN and constructive algorithms.
+The relationships between the simulated neurons and synapses, the large neural system, the surrounding neurons and synapses, and the computer memory are given in set theory in Appendix~\ref{appendix:simulation_expansion_set_theory}.
+
+
+\subsection{Transferring Neurons and Synapses}
+
+The transfer of neurons and synapses between the simulated sets, $N_{\text{sim}}$ and $S_{\text{sim}}$, and the surrounding sets, $N_{\text{sur}}$ and $S_{\text{sur}}$, does not change the number of neurons or synapses that are assumed to exist in the large neural system, $N$ and $S$.
+The transfer of neurons and synapses can produce changes in the size and structure of the ANN (Figure~\ref{fig:simulation_expansion}).
+Set operations that represent the transfer of neurons are provided in Appendix~\ref{appendix:simulation_expansion_set_theory}.
+
+%figure for simulation expansion
+\begin{figure}[!t]
+\centering
+\includegraphics{simulation_expansion_contraction_rev02.pdf}
+\caption{Simulation expansion represented as a process of transferring a neuron from the surrounding neuron set to a simulated neuron set. Simulation contraction occurs when neurons and synapses are transferred from the simulated sets to the surrounding sets. The arrows with a dashed line represent a neuron transfer. For simplicity, the diagram does not show the transfer of synapses.}
+\label{fig:simulation_expansion}
+\end{figure} 
+
+The interpretation of changes in the ANN structure being transfers with sets of neurons and synapses that are not simulated avoids the biologically implausible process of instantaneously creating or deleting neurons and synapses from a neural network. 
+Nevertheless, there are limitations on the connectivity and activity of neurons that can plausibly exist in the surrounding sets; these limitations are discussed in Section~\ref{ch:sease:sec:definitions_assumptions_and_principles}.
+These limitations may prevent many constructive algorithms and pruning algorithms from being reinterpreted as transferring neurons and synapses without other implausible assumptions.
+
+
+\subsection{Construction and Expansion}
+
+Definitions of `constructive algorithm' and `constructive neural network' were proposed and `construction' and `pruning' were described as types of structural change in Chapter~\ref{ch:review_and_analysis_of_literature}.
+Here, definitions of construction and pruning are proposed based on the sets of neurons and synapses in memory, $N_{\text{mem}}$ and $S_{\text{mem}}$.
+\begin{definition}
+	Construction is the addition of a representation of a neuron or synapse to  computer memory.
+\end{definition}
+\begin{definition}
+	Pruning is the removal of the representation of a neuron or synapse from computer memory.
+\end{definition}
+Set notation of these definitions can be found in Appendix~\ref{appendix:simulation_expansion_set_theory}.
+
+The definitions of `expansion' and `contraction' proposed here are based on the sets of simulated neurons and synapses, $N_{\text{sim}}$ and $S_{\text{sim}}$, and the sets of surrounding neurons and synapses, $N_{\text{sur}}$ and $S_{\text{sur}}$.
+\begin{definition}
+	Expansion is any transfer of a member to the set of simulated neurons and synapses from the set of surrounding neurons and synapses.
+\end{definition}
+\begin{definition}
+	Contraction is any transfer of a member from the set of simulated neurons and synapses to the set of surrounding neurons and synapses.
+\end{definition}
+The definitions of expansion and construction and the definitions of contraction and pruning coincide when the transfer of the neuron or synapse between the simulated and surrounding sets is implemented as the creation or deletion of the component in memory.
+This can be the case when the sets of simulated neurons and synapses are held equivalent to the sets of neurons and synapses in memory, $N_{\text{sim}} = N_{\text{mem}}$ and $S_{\text{sim}} = S_{\text{mem}}$.
+
+An algorithm that performs simulation expansion through the construction of neurons and synapses could be referred to as a constructive expansion algorithm.
+All constructive algorithms developed in this thesis perform constructive expansion; however, to simplify later explanations in this thesis, these algorithms will be referred to as constructive algorithms.
+A different class of algorithms may be developed in the case of surrounding neurons and synapses also being stored in memory.
+Algorithms that transfer members between simulated and surrounding sets in memory are discussed in Appendix~\ref{appendix:simulation_expansion_set_theory}.
+
+Assuming the existence of surrounding neurons and synapses that are not simulated and do not exist in memory may appear to be an unimportant trick of interpretation; however, this interpretation can have significant consequences for the design and performance of constructive algorithms.
+Approaching network construction or pruning as though it were the transfer of neurons and synapses between simulated and surrounding sets may produce constructive algorithms that do not introduce biologically implausible behaviour.
+A range of assumptions and principles for the development of constructive algorithms compatible with simulations of biological neural networks will now be proposed.
+
+
+\subsection{Assumptions and Principles}
+\label{ch:sease:sec:definitions_assumptions_and_principles}
+
+The assumption that an ANN is a relatively small subset of a large biological neural system has been introduced.
+In terms of the defined sets, this assumption can be stated as having large surrounding sets of neurons and synapses, $N_{\text{sur}}$ and $S_{\text{sur}}$.
+Therefore, this assumption will be referred to as the \textit{large surrounding network assumption}.
+
+A large hypothetical surrounding network may be considered to contain any biologically plausible neurons and synapses with any plausible combination of parameters.
+Restrictions on the plausible neurons, synapses and parameters may be provided by the specific properties and characteristics of the biological neural system.
+A number of general principles for what neurons and synapses may plausibly exist in a hypothetical surrounding network can also be deduced.
+
+The behaviour of the simulated neurons places limitations of the neurons and synapses that could plausibly exist in the surrounding network.
+The plausibility or probability of a neuron or synapse existing in the surrounding network may be inferred by estimating or recording the change in neuron spike rates or spike latencies that would result from its inclusion in the simulation.
+The acceptability of changes in the network activity from construction or pruning will depend on the aims, requirements and sensitivity of the model being simulated.
+
+Methods for estimating the probability of specific neurons existing in the surrounding network are not explored in this thesis.
+Nevertheless, logic dictates that if the addition or removal of a synapse or neuron produces a sudden, large and persistent shift in neuron spike rates or spike latencies, then the plausibility and probability of its existence in the surrounding network is low.
+This affects what neurons and synapses can be added or removed and be plausibly interpreted as simulation expansion or contraction.
+Therefore, this thesis proposes that the primary principle for biologically plausible constructive algorithms is that each addition or removal of a neuron or synapses should not introduce a biologically implausible disruption in the behaviour of the ANN.
+This will be referred to as the \textit{principle of plausible effects}.
+
+%The significance of the change in the simulation behaviour and methods for quantifying the significance may be context dependent.
+Given a neuron that has few connections to other neurons in the simulation, has low activity levels, or both (few connections and low activity), the addition or removal of this neuron is less likely to cause a large change the activity of other neurons.
+Therefore, in general, plausible simulation expansion and contraction favours the addition and removal of neurons that have few connections and low levels of activity.
+
+Approaches to reducing and explaining changes in the simulation activity from the addition and removal of neurons and synapses may also be explored.
+For example, models may be developed to include an approximation of the collective effects of surrounding neurons and synapses, which may result in proportionally smaller changes in simulation activity from neuron and synapse addition and removal.
+Justifications for sudden changes in the overall activity of the neural network may also be investigated.
+For example, the modelled network may receive inhibition from nearby and distant sources; therefore, the absence of the effects of a surrounding neuron could be justified as the result of the neuron being inhibited.
+The applicability of these approaches and justifications for simulation expansion and contraction could be investigated for a range of models; however, this investigation is outside scope of this thesis.
+
+Simulations of neural networks often implicitly assume that the neurons and synapses are fully grown or mature.
+This assumption may be developed further into a number of proposed explicit assumptions:
+\begin{enumerate}
+	\item The neurons and synapses in the simulation are mature and have existed for a long time prior to the time modelled in the simulation.
+	\item The neurons and synapses have a history of activity and plasticity prior to the simulation.
+	\item Any pattern of neuron activity observed in the simulation may have occurred multiple times prior to the simulation and caused synaptic plasticity.
+\end{enumerate}
+These assumptions are collectively referred to in this thesis as the \textit{mature network assumption}.
+%The large surrounding network and mature network assumptions are the basis for the constructive algorithm processes for synapse weight calculation developed in the next section. %~\ref{ch:sease:sec:stdp_and_synapse_construction}.
+
+The large surrounding network and the mature network assumptions have now been introduced and may be used to guide the calculation of synapse weights when constructing neurons.
+A mature network will have had neuron activity and synaptic plasticity prior to the start of the time modelled in the simulation.
+If neuron construction is designed to approximate a transfer of a neuron from the surrounding network into the simulation, then the synapse weights of the constructed neuron will be the result of past synaptic plasticity.
+The next section develops parameter calculation processes for constructive algorithms from models of spike-timing-dependent plasticity (STDP).
+
+
+\section{STDP and Synapse Construction}
+\label{ch:sease:sec:stdp_and_synapse_construction}
+
+
+Many types of spike-timing-dependent plasticity (STDP) have been observed in nature \citep{Caporale2008}.
+Mathematical models of STDP can often be incorporated in neural network simulations \citep{Legenstein2005, Brette2007, Morrison2008} with implementations mirroring the application of a training algorithm.
+This section describes implementations of two common models of spike-timing-dependent synaptic plasticity \citep{Morrison2008}: additive STDP and multiplicative STDP.
+These STDP models are then used to develop novel synapse weight calculation processes for spike-timing-dependent construction.
+
+
+\subsection{Spike-Timing-Dependent Plasticity}
+\label{ch:sease:sec:spike_timing_dependent_plasticity}
+
+When the efficacy of a synapse in transmitting spikes changes relative to the spike timing of the presynaptic and postsynaptic neuron \citep{Bi1998, Caporale2008}, the process is referred to as spike-timing-dependent plasticity (STDP).
+In computational models of STDP, the relative spike timing of each pair of presynaptic and postsynaptic neurons is used in the calculation of synapse weight adjustments \citep{Morrison2008}.
+Simulations of spiking neural networks often treat spike duration and transmission delay to be constant or negligible, reducing the complexity of analysis and simulation memory requirements \citep{Izhikevich2006, Brette2007}.
+The developments described here use these simplifications.
+
+A formal specification of STDP models requires variables describing the spike times of presynaptic and postsynaptic neurons.
+The $g^\text{th}$ spike of presynaptic neuron $j$ at time $t^{(g)}_{j}$ and the $f^\text{th}$ spike of postsynaptic neuron $i$ at time $t^{(f)}_{i}$ have relative spike timing
+\begin{equation}
+  \Delta t^{(f,g)}_{i,j} = t^{(g)}_{j} - t^{(f)}_{i}.
+  \label{eq:relative_spike_time}
+\end{equation}
+A graphical representation of the relative spike timing between a presynaptic and postsynaptic neuron is presented in Figure~\ref{fig:relative_spike_timing}.
+
+\begin{figure}
+\centering
+\includegraphics{fig_relative_spike_timing}
+\caption{The presynaptic neuron, $j$, spikes at time $t^{(g)}_{j}$ and the postsynaptic neuron, $i$, spikes at time $t^{(f)}_{i}$. Horizontal lines for presynaptic and postsynaptic neurons indicate spike times with vertical marks. The relative spike timing, $\Delta t^{(f,g)}_{i,j}$, is given by the difference in the neuron spike times, $t^{(g)}_{j} - t^{(f)}_{i}$. Time units have been omitted; time increases from left to right. }
+\label{fig:relative_spike_timing}
+\end{figure}
+
+The relationship between synaptic weight change and the relative spike timing of the presynaptic and postsynaptic neurons may take many forms \citep{Caporale2008, Morrison2008}.
+Nevertheless, the antisymmetric exponential decay model (for example, see Figure~\ref{fig:stdp_curve}) is commonly used in simulated studies \citep{Song2000, Legenstein2005, Masquelier2008b}.
+Models with this relationship to relative spike timing have changes in synapse weight proportional to the STDP curve described by
+\begin{equation}
+  \Delta w^{(f,g)}_{i,j} =  \begin{cases} A_{+} \cdot e^{\Delta t^{(f,g)}_{i,j}/ \tau_{+}} & \text{if } \Delta t^{(f,g)}_{i,j} < 0 \\
+    - A_{-} \cdot e^{-\Delta t^{(f,g)}_{i,j}/ \tau_{-}} & \text{if } \Delta t^{(f,g)}_{i,j} \geq 0. \end{cases}
+  \label{eq:STDP_update}
+\end{equation}
+The amplitude of positive and negative weight updates is influenced by the gains $A_{+}$ and $A_{-}$, respectively (note that later equations assume that $A_{+}$ and $A_{-}$ are positive).
+The magnitude of the update diminishes exponentially with time constants $\tau_{+}$ and $\tau_{-}$ as the time between presynaptic and postsynaptic spikes increases.
+This set of equations can be graphically represented as an STDP curve (Figure~\ref{fig:stdp_curve}).
+
+The anti-symmetric Hebbian STDP rule may be viewed as increasing the strength of synapses with presynaptic neurons that had a role in the activation of the postsynaptic neuron and reducing the strength of synapses with presynaptic neurons that did not contribute to the activation of the postsynaptic neuron.
+The STDP curve (Figure~\ref{fig:stdp_curve}) has a discontinuity where presynaptic neuron spikes at the same time as the postsynaptic neuron, $\Delta t^{(f,g)}_{i,j}=0$.
+In biological neural systems the transmission of potential is not instantaneous. 
+The contribution of a presynaptic spike to postsynaptic potential can be modelled as an alpha-function: the difference of two exponential decays with an initial value of zero, a smooth rise to a peak, and a decay back to zero (see Section~\ref{ch:pnsfe:sec:synapse_and_postsynaptic_neuron_model} for mathematical and graphical depictions).
+The presence of a transmission delay has not been factored into the calculation of the weight change, except for the STDP curve being defined to result in negative weight updates for $\Delta t^{(f,g)}_{i,j}=0$.
+
+\begin{figure}
+\centering
+\includegraphics{fig_stdp_curve_ch3}
+\caption{An antisymmetric spike-timing-dependent plasticity curve. A presynaptic spike shortly before a postsynaptic spike ($t^{(g)}_{j} < t^{(f)}_{i}$) causes a positive weight update ($\Delta w_{i,j} > 0$); a postsynaptic spike shortly before a presynaptic spike ($t^{(f)}_{i} < t^{(g)}_{j}$) causes a negative weight update ($\Delta w_{i,j} < 0$). Presynaptic neuron spikes that are at the same time as the postsynaptic neuron spike ($\Delta t^{(f,g)}_{i,j}=0$) are assumed to have not had a causal role in eliciting the postsynaptic spike. Therefore, this relative spike timing is treated as causing a negative weight update. In this example of an STDP curve, $A_{+}=A_{-}=0.01$ and $\tau_{+}=\tau_{-}=\SI{10}{\milli\second}$.}
+\label{fig:stdp_curve}
+\end{figure}
+
+
+%\subsection{Additive STDP}
+
+%There are a number of models and approaches to simulating STDP \citep{Morrison2008}.
+
+The methods for calculating synapse weights for construction developed here are based on an online nearest-neighbour STDP implementation \citep{Morrison2008}: `online' refers to the synapse weight updates occurring during the simulation at the presynaptic neuron and postsynaptic neuron spike times; `nearest-neighbour' refers to synapse weight updates occurring only for the first presynaptic neuron spike after a postsynaptic neuron spike and the first postsynaptic neuron spike after a presynaptic neuron spike.
+A graphical representation of the sequential spiking of a presynaptic and postsynaptic neuron and the corresponding weight updates is given in Figure~\ref{fig:sequential_spikes}.
+A mathematical description of the implementation of online nearest-neighbour STDP in simulation will now be presented.
+
+\begin{figure}
+\centering
+\includegraphics{fig_sequential_spikes_stdp}
+\caption{An example of the change in synapse weights resulting from online nearest-neighbour STDP. The synapse weight, $w_{i,j}(t)$, is updated at spike times, but only for the first postsynaptic spike after a presynaptic spike and for the first presynaptic spike on or after a postsynaptic spike. For this example, postsynaptic spikes at times $t^{(f-1)}_{i}$, $t^{(f)}_{i}$ and $t^{(f+1)}_{i}$ produce positive STDP updates, but not at $t^{(f+2)}_{i}$ due to it being the second postsynaptic spike after the presynaptic spike. Negative synapse weight updates occur at presynaptic spike times $t^{(g)}_{j}$ and $t^{(g+1)}_{j}$, but not at $t^{(g+2)}_{j}$. (The first presynaptic spike at $t^{(g-1)}_{j}$ is assumed to have no effect on the weight.) Note that this example has an increased magnitude of weight changes for better visibility.}
+\label{fig:sequential_spikes}
+\end{figure}
+
+The synapses change weight at neuron spike times; therefore, the weight of the synapse between neurons $i$ and $j$ will be represented as a function of time, $w_{i,j}(t)$.
+To aid the technical specification of this STDP model, consecutive spike times from the same neuron are indicated by incrementing superscripts in parentheses.
+The times of the consecutive spikes of presynaptic neuron $j$ can be denoted as $t^{(g-1)}_{j}$, $t^{(g)}_{j}$, $t^{(g+1)}_{j}$ and $t^{(g+2)}_{j}$.
+The times of the consecutive spikes of postsynaptic neuron $i$ can be denoted as $t^{(f-1)}_{i}$, $t^{(f)}_{i}$, $t^{(f+1)}_{i}$ and $t^{(f+2)}_{i}$.
+
+
+%The presynaptic neuron, $j$, has sequential spikes at times $t^{(g)}_{j}$ and $t^{(g+1)}_{j}$. The postsynaptic neuron, $i$, has sequential spikes at times $t^{(f)}_{i}$ and $t^{(f+1)}_{i}$.
+
+%Models of plasticity may dependent on other factors such as the current synapse weight \citep{Gutig2003}, spike rate \citep{Pfister2006}, and based on instantaneous calcium-ion concentrations \citep{Gaupner2012}.
+
+Two standard models of STDP are considered: additive STDP and multiplicative STDP.
+In additive STDP (addSTDP) the magnitude of a synapse weight update is independent of the present synapse weight.
+The divergence of synapse weights from additive updates is prevented by enforcing a hard limit, $w_{i,j} \in [w_{\text{min}}, w_{\text{max}}]$ where common numerical values of the weight limits are $w_{\text{min}}=0$ and $w_{\text{max}}=1$.
+
+Given the relative spike timings displayed in Figure~\ref{fig:sequential_spikes}, the postsynaptic spike at time $t^{(f)}_{i}$ is the first after a presynaptic neuron spike ($t^{(f-1)}_{i} \leq t^{(g)}_{j} < t^{(f)}_{i} \leq t^{(g+1)}_{j}$) and produces a positive weight update in the online addSTDP model,
+\begin{equation}
+  w_{i,j}(t^{(f)}_{i}) = \text{min}(w_{\text{max}}, w_{i,j}(t^{(g)}_{j}) + \Delta w^{(f,g)}_{i,j}). \label{eq:sease_stdp_update_p}
+\end{equation}
+The $\text{min}(\cdot, \cdot)$ function returns the smallest enclosed element and is used to enforce the upper weight limit, $w_{\text{max}}$.
+Again referring to Figure~\ref{fig:sequential_spikes}, the presynaptic neuron spike at time $t^{(g+1)}_{j}$ is the first after a postsynaptic neuron spike ($t^{(g)}_{j} < t^{(f)}_{i}\leq  t^{(g+1)}_{j} < t^{(f+1)}_{i}$) and produces a negative weight update, 
+\begin{equation}
+  w_{i,j}(t^{(g+1)}_{j}) = \text{max}(w_{\text{min}}, w_{i,j}(t^{(f)}_{i}) + \Delta w^{(f,g+1)}_{i,j}). \label{eq:sease_stdp_update_n}
+\end{equation}
+The $\text{max}(\cdot, \cdot)$ function returns the largest enclosed element and is used to enforce the lower weight limit.
+Note that at presynaptic spike times, the relative spike time to the previous postsynaptic spike is $\Delta t^{(f,g+1)}_{i,j}\leq 0$; therefore, the STDP update (Equation~\ref{eq:STDP_update}) produces $\Delta w^{(f,g+1)}_{i,j} \leq 0$.
+
+%Note that the change in synapse weight, $\Delta w^{(f,g+1)}_{i,j}$, is negative at the time of presynaptic spikes. %%% NEGATIVE IN DELTA W EQUATION
+
+In multiplicative STDP (mSTDP) the magnitude of a synapse weight update is dependent on the present synapse weight.
+The online mSTDP model produces a positive weight update,
+\begin{equation}
+  w_{i,j}(t^{(f)}_{i}) = w_{i,j}(t^{(g)}_{j}) + (w_{\text{max}} - w_{i,j}(t^{(g)}_{j})) \cdot \Delta w^{(f,g)}_{i,j},
+\label{eq:mstdp_positive}
+\end{equation}
+at the postsynaptic neuron spike time $t^{(f)}_{i}$ if it is the first postsynaptic spike after a presynaptic neuron spike ($t^{(f-1)}_{i} \leq t^{(g)}_{j} < t^{(f)}_{i} \leq t^{(g+1)}_{j}$).
+Note the multiplicative factor that includes the current synapse weight in the STDP update and produces a soft maximum limit to the weight: the magnitude of positive updates decay to zero as the weight approaches the maximum, $w_{\text{max}}$.
+A similar multiplicative factor is in the negative weight update (Equation~\ref{eq:mstdp_negative}), causing the magnitude of negative weight updates to decay to zero as the weight approaches the minimum, $w_{\text{min}}$.
+
+The synapse receives a negative weight update,
+\begin{equation}
+  w_{i,j}(t^{(g+1)}_{j}) = w_{i,j}(t^{(f)}_{i}) + (w_{i,j}(t^{(f)}_{i}) - w_{\text{min}}) \cdot \Delta w^{(f,g+1)}_{i,j},
+\label{eq:mstdp_negative}
+\end{equation}
+at the presynaptic neuron spike time $t^{(g+1)}_{j}$ if it is the first presynaptic spike after a postsynaptic neuron spike ($t^{(g)}_{j} < t^{(f)}_{i}\leq  t^{(g+1)}_{j} < t^{(f+1)}_{i}$).
+Note that the STDP curve value for the change in synapse weight, $\Delta w^{(f,g+1)}_{i,j}$, is negative at the time of presynaptic spikes.
+
+
+\subsection{Past Neuron Activity and STDP}
+
+%Relative spike timing is significant in calculating weight updates produced by common models of STDP \citep{Morrison2008}; 
+
+A model of STDP provides equations for updating synapse weights due to neuron activity; however, the activity of neurons and plasticity prior to the simulation start  must be still be estimated.
+There is evidence that the relative timing between biological neuron spikes can repeat with millisecond precision \citep{Masquelier2013}.
+Therefore, a selected pattern of relative spike times in simulated neuron activity may be assumed to have repeated prior to the simulation with the same relative spike timing some number of times, $M$.
+The assumption of low or no variability in past repetitions of a selected spike pattern simplifies the estimation of past plasticity.
+The accuracy of synapse weights calculated based on this assumption will be examined in simulations with models of spike noise in later chapters of this thesis.
+
+A standard result of plasticity or training is that postsynaptic neurons tune to detect patterns or features in the activity of presynaptic neurons.
+Neuron construction for the task of pattern detection may create postsynaptic neurons to detect patterns in presynaptic neuron activity.
+The set of presynaptic neurons, $j \in J$, is simulated and the set of postsynaptic neurons, $i \in I$, includes surrounding neurons.
+The constructed postsynaptic neuron is assumed to be tuned to detect the selected spike pattern and have minimal response to other spike patterns.
+Therefore, the development of equations to calculate weights for constructed synapses will assume that the STDP resulting from other spike patterns is negligible.
+
+A selected pattern of neuron activity observed in the simulation is assumed to be representative of past neuron activity that has been responsible for past STDP; however, the neuron that will be constructed is not simulated prior to construction.
+Another process is necessary to predict the activity of the neuron that will be constructed (the surrounding neurons).
+A method for predicting the spike times of surrounding neurons is developed in Chapter~\ref{ch:proxy_neuron_simulation_for_expansion}.
+For the purposes of the synapse weight calculations presented in this section, it will be assumed that the relative spike time of the neuron that will be constructed has been provided.
+
+These assumptions may now be developed into equations for calculating synapse weights for new neurons.
+Using a nearest-neighbour STDP model, the focus can be placed on the first postsynaptic spike after the presynaptic spike and the first presynaptic spike after a postsynaptic spike.
+Using the nomenclature introduced earlier, the postsynaptic neuron $i$ has a given or predicted spike time $t^{(f)}_{i}$ and each presynaptic neuron $j \in J$ has the two nearest presynaptic spike times, $t^{(g)}_{j} < t^{(f)}_{i} \leq t^{(g+1)}_{j}$.
+This gives observed relative spike times $\Delta t^{(f,g)}_{i,j}$ and $\Delta t^{(f,g+1)}_{i,j}$.
+
+In the event that a presynaptic neuron does not spike after the given postsynaptic neuron spike time, the calculation of synapse weights may be delayed.
+In practice, however, the construction of new neurons and synapses should complete in a finite time.
+Therefore, in addition to the nearest-neighbour restriction, synapse weight calculations can be restricted to presynaptic spikes within a finite time window.
+
+A time window for eligible presynaptic neuron spikes is defined for the given or predicted postsynaptic neuron spike time: $[t^{(f)}_{i} - T_{+}, t^{(f)}_{i} + T_{-}]$ for absolute spike times or $[-T_{+}, T_{-}]$ for relative spike times (Equation~\ref{eq:relative_spike_time}).
+Constants $T_{+}, T_{-} \geq 0$, with subscripts $+$ and $-$, denote limits on the STDP curve for estimating positive and negative weight updates, respectively.
+At the conclusion of the construction time window, $t^{(f)}_{i} + T_{-}$, the weight calculations can be completed and the postsynaptic neuron can be added to the network (assuming all other conditions are met). 
+
+The values of $T_{+}$ and $T_{-}$ can be selected as a number several multiples of the STDP decay constant such that the impact of weight updates of more distant spikes can be assumed to be negligible.
+Alternatively, nearer time-window limits can be selected under the assumption that more distant presynaptic spikes are not correlated with the postsynaptic neuron spike.
+In either case, it is assumed that the time between the past repetitions of the relative spike timings was sufficient that there was negligible interaction between them.
+Given a simulation of a mature neural network, the observation of the relative spike times, $\Delta t^{(f,g)}_{i,j}$ and $\Delta t^{(f,g+1)}_{i,j}$, can be assumed to be the $M^{\text{th}}$ occurrence including times prior to the start of the simulation.
+
+\begin{figure}
+\centering
+\includegraphics{fig_relative_spike_timing_cases}
+\caption{The four cases of presynaptic neuron activity for nearest-neighbour spikes and an eligibility time window for construction. For a given or predicted postsynaptic spike time $t^{(f)}_{i}$, only nearest-neighbour presynaptic neuron spikes inside the time range $[t^{(f)}_{i} - T_{+}, t^{(f)}_{i} - T_{-}]$ are assumed to be correlated with the postsynaptic spike or have a significant effect on the current synapse weight. Presynaptic spikes outside this range are assumed to be uncorrelated or have a negligible effect on the current synapse weight and are excluded from weight calculations for construction.}
+\label{fig:relative_spike_timing_cases}
+\end{figure}
+
+The nearest-neighbour presynaptic spike before and after a given or predicted postsynaptic neuron spike time and the time window allows four distinct cases of presynaptic activity that can be observed (see Figure~\ref{fig:relative_spike_timing_cases} for a graphical representation):
+\begin{enumerate}
+  \item The presynaptic neuron does not spike within the time window before or after the postsynaptic neuron: $\Delta t^{(f,g)}_{i,j} < - T_{+}$ and $T_{-} < \Delta t^{(f,g+1)}_{i,j}$.
+  \item The presynaptic neuron spikes in the time window before the postsynaptic neuron but not after: $- T_{+} \leq \Delta t^{(f,g)}_{i,j} < 0$ and $T_{-} < \Delta t^{(f,g+1)}_{i,j}$.
+  \item The presynaptic neuron spikes in the time window after the postsynaptic neuron but not before: $\Delta t^{(f,g)}_{i,j} < - T_{+}$ and $0 \leq \Delta t^{(f,g+1)}_{i,j} \leq T_{-}$.
+  \item The presynaptic neuron spikes in the time window both before and after the postsynaptic neuron: $- T_{+} \leq \Delta t^{(f,g)}_{i,j} < 0$ and $0 \leq \Delta t^{(f,g+1)}_{i,j} \leq T_{-}$.
+\end{enumerate}
+The detection of eligible presynaptic spikes can be a performance evaluation process in a constructive algorithm.
+Neuron construction may be triggered at the conclusion of the eligibility time window, that is, $t_{\text{c}}=t^{(f)}_{i}+T_{-}$.
+
+The cases of eligible presynaptic activity around a given postsynaptic spike time will now be used in combination with the STDP models and developed assumptions to calculate synapse weights for a constructed postsynaptic neuron.
+
+
+\subsection{Calculating Synapse Weights from STDP Estimates}
+\label{ch:sease:sec:calculating_weights_from_stdp}
+
+This section presents equations for calculating the weights of synapses to a constructed neuron based on the STDP models and assumptions described in the previous section.
+Four methods for calculating synapse weights are presented here: two based on the additive STDP model and two based on the multiplicative STDP model.
+Each of the methods presented here come as a set of solutions for the cases of eligible presynaptic neuron spikes (Figure~\ref{fig:relative_spike_timing_cases}).
+Each of these processes for calculating synapse weights are spike-timing-dependent; therefore, constructive algorithms that implement any these processes perform spike-timing-dependent construction (STDC).
+
+Direct equations are found for $M$ past iterations of additive STDP and for $M$ past iterations of multiplicative STDP.
+Equations to calculate the result of $M$ iterations of the multiplicative STDP can be developed using solutions to the sum of a geometric series.
+A less computationally expensive alternative to solving the sum to the geometric series is also presented: approximating the change in synapse weight with the number of past iterations of the spike pattern treated as a continuous variable.
+
+Past study of the additive STDP model found that synapse weights frequently converge to bimodal distributions with concentrations at or near the maximum and minimum weight values \citep{Song2000}.
+Therefore, calculation of new synapse weights in a neural network could assume the past repetition of the observed pattern of spike timings has resulted in the convergence of weights to maximum or minimum values.
+
+The synapse weight between presynaptic neuron $j$ and postsynaptic neuron $i$ will be denoted $w_{i,j}[m]$ with the value $m$ in the square brackets used to indicate the number of discrete repetitions of the given relative spike times.
+Simulations typically start at time $t=0$, and in non-expanding simulations the weight at the start of the simulation, $w_{i,j}(0)$, is often initialised randomly without a prediction of past STDP. 
+The initialisation of synapse weights without assuming past plasticity updates could be expressed as $w_{i,j}(0)=w_{i,j}[0]$.
+The mature network assumption, however, may be used to define the synapse weight at zero STDP updates as being a long time, $t_{L}$, before the start of the simulation time, $w_{i,j}[0] = w_{i,j}(-t_{L})$.
+It is important to maintain this distinction between the weight as a discrete function of relative spike timing iterations, $w_{i,j}[m]$, and as a continuous function of time, $w_{i,j}(t)$.
+
+
+
+\subsubsection{Specified Iterations: Additive STDP}
+\label{ch:sease:sec:m_iterations_addstdp}
+
+%%% CONSIDER REPLACING  w_{i,j](0) WITH w_{i,j}[0] noting that w_{i,j}(0) is the weight at time 0 and w_{i,j}[0] is the weight after zero iterations of STDP: w_{i,j}(0) \neq w_{i,j}[0] = w_{i,j}(-longtime)
+
+The new synapse weights between the set of presynaptic neurons, $j \in J$, and the new postsynaptic neuron, $i$, are calculated as a prediction of surrounding synapses at the time of construction, $\hat{w}_{i,j}(t_{\text{c}})$.
+Additive STDP weight updates are independent of the current synapse weight; therefore, the total change in weight due to a specified number of iterations, $M$, of a pattern of relative spike times is $M$ times the update values for the spike pairs, $\Delta w^{(f,g)}_{i,j}$ and $\Delta w^{(f,g+1)}_{i,j}$.
+The final synapse weight can then be calculated by adding the total weight change to an initial weight value, $w_{i,j}[0]$, and lastly clipping the final weight to the limits, $w_{i,j}(t) \in [w_{\text{min}}, w_{\text{max}}]$.
+
+%This construction time may be determined by the performance evaluation processes of the constructive algorithm, for example, the end of the eligibility time window, $t_{\text{c}} = t^{(f)}_{i} + T_{-}$.
+
+The activity of each presynaptic neuron will satisfy one of the four cases of spike eligibility (Figure~\ref{fig:relative_spike_timing_cases}), which will indicate what equation to use to calculate the weight of the constructed synapse.
+Eligible presynaptic spikes will be used to calculate new synapse weights with the difference in spike times between pre- and postsynaptic spikes being denoted $\Delta t^{(f,g)}_{i,j}$ for the nearest presynaptic spike before the postsynaptic spike and denoted $\Delta t^{(f,g+1)}_{i,j}$ for the nearest presynaptic spike after the postsynaptic spike.
+
+The first of the four cases of past activity has no presynaptic spikes within the observed time window of eligibility.
+If there is no presynaptic spike in the time window, then all presynaptic activity is assumed to have negligible effect on the synapse weight or cancel out.
+Therefore, an estimate of the synapse weight, $\hat{w}_{i,j}(t_{\text{c}})$, is assumed to remain at its initial value, that is,
+\begin{equation}
+  \hat{w}_{i,j}(t_{\text{c}}) = w_{i,j}[0].
+\label{eq:addSTDP_estimate_none_initial} 
+\end{equation}
+An STDP curve (Figure~\ref{fig:stdp_curve}) with a negative bias (larger area in the negative weight update region) can cause the depression of synapse weights between neurons with uncorrelated activity \citep{Song2000}.
+Therefore, the estimate of the synapse weight could be set to the minimum,
+\begin{equation}
+  \hat{w}_{i,j}(t_{\text{c}}) = w_{\text{min}}.
+\label{eq:addSTDP_estimate_none_min} 
+\end{equation}
+The shape of the STDP curve is controlled by the amplitude and time constant values in Equation~\ref{eq:STDP_update}.
+It is assumed that synapses that observe eligible relative spike timings have the STDP from the $M$ iterations of those relative spike timings dominate any influence from biased plasticity and random neuron activations.
+
+The second case of presynaptic neuron activity is a spike inside the eligibility time window prior to the postsynaptic neuron spike, $-T_{+} \leq \Delta t^{(f,g)}_{i,j} < 0$, and no eligible presynaptic spike after.
+This relative spike timing causes a positive weight update, $\Delta w^{(f,g)}_{i,j} > 0$.
+Assuming a total of $M$ updates of value $\Delta w^{(f,g)}_{i,j}$ and that all other plasticity is insignificant, the synapse weight is calculated, 
+\begin{equation}
+  \hat{w}_{i,j}(t_{\text{c}}) = \text{min}(w_{\text{max}}, w_{i,j}[0] + M \cdot \Delta w^{(f,g)}_{i,j}).
+\label{eq:addSTDP_estimate_positive}
+\end{equation}
+The $\text{\text{min}}(\cdot, \cdot)$ function returns the smallest enclosed element and is used to enforce the upper weight limit.
+  
+The third case of possible presynaptic neuron activity is a spike inside the eligibility time window after the postsynaptic neuron spike, $0 \leq \Delta t^{(f,g+1)}_{i,j} \leq T_{-}$.
+This relative spike timing causes a negative weight update, $\Delta w^{(f,g+1)}_{i,j}<0$.
+Assuming all other plasticity is negligible, a total of $M$ updates of value $\Delta w^{(f,g+1)}_{i,j}$ give a synapse weight estimate, 
+\begin{equation}
+  \hat{w}_{i,j}(t_{\text{c}}) = \text{max}(w_{\text{min}}, w_{i,j}[0] + M \cdot \Delta w^{(f,g+1)}_{i,j}).
+\label{eq:addSTDP_estimate_negative}  
+\end{equation}
+The $\text{max}(\cdot, \cdot)$ function returns the largest enclosed element and is used to enforce the lower weight limit.
+
+The fourth case of possible presynaptic neuron activity has spikes inside the eligibility time window both before and after the postsynaptic spike, $-T_{+} \leq \Delta t^{(f,g)}_{i,j} < 0$ and $0 \leq \Delta t^{(f,g+1)}_{i,j} \leq T_{-}$.
+This results in a positive weight update, $\Delta w^{(f,g)}_{i,j}>0$, and a negative weight update, $\Delta w^{(f,g+1)}_{i,j}<0$.
+Under the additive STDP model described, updates are independent of the current weight; therefore, the spike triplet can be considered as independent spike pairs for updates. 
+The order of synapse weight updates is important in the calculation of the maximum final weight as a negative update always occurs last in the repetition of the spike triplet.
+Combining Equations~\ref{eq:addSTDP_estimate_positive} and \ref{eq:addSTDP_estimate_negative} we can estimate the synapse weight resulting from $M$ total repetitions of this neural activity as,
+\begin{align}
+  \hat{w}_{i,j}(t_{\text{c}}) &= \text{min}(w_{\text{max}} + \Delta w^{(f,g+1)}_{i,j},  \nonumber\\ 
+ 			& \qquad \text{max}(w_{\text{min}}, w_{i,j}[0] + M \cdot [\Delta w^{(f,g)}_{i,j} + \Delta w^{(f,g+1)}_{i,j}])).
+\label{eq:addSTDP_estimate_triplet}  
+\end{align}
+Note that the maximum final weight is one negative STDP update value less than the hard-limit, $w_{\text{max}}$, due to the negative update being the final update.
+
+
+\subsubsection{Specified Iterations: Multiplicative STDP}
+\label{ch:sease:sec:m_iterations_mstdp}
+
+A similar approach may be used to find the synapse weight that results from multiplicative STDP after the $M^{\text{th}}$ repetition of relative spike timings.
+Each of the four cases of presynaptic and postsynaptic neuron activity may be considered in turn; however, the calculation of final weights is complicated by the dependence of weight updates on the weight of the synapse at that time.
+The spike-timing-dependent factors for multiplicative STDP (Equation~\ref{eq:STDP_update}) are abbreviated in this section, $\Delta w^{(f,g)}_{i,j} = \Delta w_{+}$ and $\Delta w^{(f,g+1)}_{i,j} = -\Delta w_{-}$.
+Note that the negative value of $\Delta w^{(f,g+1)}_{i,j}$ is made more explicit in this abbreviation through the inclusion of the minus sign.
+
+%Two different approaches are taken to developing equations for the estimation of multiplicative STDP as a function of the number of iterations, $M$: 1) exact calculation of the synapse weight as the sum of a geometric progression; 2) approximation of the synapse weight as a continuous function. 
+
+%\subsubsection{Exact Iteration Estimate}
+
+The degenerate case of there being no presynaptic spike inside the time window of eligibility considers all presynaptic activity to have negligible effect on the synapse weight; therefore, the weight is estimated to remain at its initial value,
+\begin{equation}
+  \hat{w}_{i,j}(t_{\text{c}}) = w_{i,j}[0].
+\label{eq:mSTDP_estimate_nil} 
+\end{equation}
+The multiplicative STDP model attenuates the weight updates as they approach the limits; therefore, unlike addSTDP there is not a strong trend to produce bimodal distributions of synapse weights or depress synapses with uncorrelated neurons to the minimum weight.
+
+The second case of eligible presynaptic neuron spikes has a spike in the time window prior to the postsynaptic neuron spike.
+Each of the $M$ updates of mSTDP must consider the weight of the synapse at that time.
+%For the given the model and assumptions, 
+The weight of the synapse can be treated as a discrete function on the positive integer number of updates from zero to $M$: $w_{i,j}[0],w_{i,j}[1],w_{i,j}[2],\dots,w_{i,j}[M-1], w_{i,j}[M]$. 
+Using the abbreviation $\Delta w_{+}$ to represent the positive STDP curve value $\Delta w^{(f,g)}_{i,j}$, successive multiplicative STDP updates up to $M$ can be found and terms collected, %rearranged and solved for the $M^{\text{th}}$ update,
+\begin{align}
+  w_{i,j}[1] &= w_{i.j}[0] + (w_{\text{max}}-w_{i,j}[0])\Delta w_{+}, \nonumber \\
+  w_{i,j}[1] &= (1 - \Delta w_{+}) w_{i,j}[0] + w_{\text{max}}\Delta w_{+}, \nonumber \\
+  w_{i,j}[2] &= (1 - \Delta w_{+}) w_{i,j}[1] + w_{\text{max}}\Delta w_{+}, \nonumber \\
+  w_{i,j}[2] &=  (1 - \Delta w_{+})^{2} w_{i,j}[0] + (1 - \Delta w_{+})w_{\text{max}}\Delta w_{+} + w_{\text{max}}\Delta w_{+},  \nonumber \\
+  w_{i,j}[3] &= (1 - \Delta w_{+})^{3} w_{i,j}[0] + (1 - \Delta w_{+})^{2}w_{\text{max}}\Delta w_{+} \nonumber \\
+  & \qquad+ (1 - \Delta w_{+})w_{\text{max}}\Delta w_{+} + w_{\text{max}}\Delta w_{+},  \nonumber \\
+  & \qquad \vdots \nonumber \\
+  w_{i,j}[M] &= (1 - \Delta w_{+})^{M} w_{i,j}[0] + (1 - \Delta w_{+})^{M-1}w_{\text{max}}\Delta w_{+}+ \dots  \nonumber \\
+  & \qquad + (1 - \Delta w_{+})^{2}w_{\text{max}}\Delta w_{+} + (1 - \Delta w_{+})w_{\text{max}}\Delta w_{+} + w_{\text{max}}\Delta w_{+}. \label{eq:mSTDP_weight_m_positive}
+\end{align}  
+Within this resulting synapse weight is the sum of a geometric series with a base, $w_{\text{max}} \Delta_{+}$, and a ratio, $(1-\Delta w_{+})$. 
+%An additional term of $(1 - \Delta w_{+})^{M} w_{i.j}[0]$ appears.
+The sum of this geometric series can be extracted,
+\begin{align*}
+  S_{M-1} &= (1 - \Delta w_{+})^{M-1}w_{\text{max}}\Delta w_{+}+ (1 - \Delta w_{+})^{M-2}w_{\text{max}}\Delta w_{+} +  \dots \nonumber \\
+    & \qquad + (1 - \Delta w_{+})^{2}w_\text{max}\Delta w_{+} + (1 - \Delta w_{+})w_{\text{max}}\Delta w_{+} + w_{\text{max}}\Delta w_{+}. \nonumber
+\end{align*}
+The solution to the sum of the geometric series may be simplified through an expansion using a factor $[1 - (1 - \Delta w_{+})]$ and then cancelling terms,  
+\begin{align}    
+  [1-(1-\Delta w_{+})] \cdot S_{M-1} &= (1 - \Delta w_{+})^{M-1}w_{\text{max}}\Delta w_{+} + \dots \nonumber \\
+	%& \qquad + (1 - \Delta w_{+})^{M-2}w_{\text{max}}\Delta w_{+} +  \dots  \nonumber \\
+	& \qquad + (1 - \Delta w_{+})w_{\text{max}}\Delta w_{+} \nonumber \\
+	& \qquad + w_{\text{max}}\Delta w_{+} \nonumber \\
+	& \qquad - (1 - \Delta w_{+})^{M}w_{\text{max}}\Delta w_{+} \nonumber \\
+	& \qquad - (1 - \Delta w_{+})^{M-1}w_{\text{max}}\Delta w_{+} -  \dots  \nonumber \\
+	& \qquad - (1 - \Delta w_{+})w_{\text{max}}\Delta w_{+}, \nonumber \\
+  [1-(1-\Delta w_{+})] \cdot S_{M-1} &= w_\text{max}\Delta w_{+} - (1 - \Delta w_{+})^{M}w_{\text{max}}\Delta w_{+}, \nonumber \\
+  S_{M-1} &= \frac{w_{\text{max}}\Delta w_{+} - (1 - \Delta w_{+})^{M}w_{\text{max}}\Delta w_{+}}{1-(1-\Delta w_{+})}, \nonumber \\
+  S_{M-1} &= w_{\text{max}} - (1 - \Delta w_{+})^{M}w_{\text{max}}. \label{eq:mSTDP_sum_positive}
+\end{align}  
+Substituting the simplified sum of the geometric series (Equation~\ref{eq:mSTDP_sum_positive}) into the weight after the $M^{\text{th}}$ update (Equation~\ref{eq:mSTDP_weight_m_positive}) gives a direct solution:
+\begin{align}
+  w_{i,j}[M] &= (1 - \Delta w_{+})^{M} w_{i,j}[0] + S_{M-1}, \nonumber \\
+  w_{i,j}[M] &= (1 - \Delta w_{+})^{M} w_{i,j}[0] + w_{\text{max}} - (1 - \Delta w_{+})^{M}w_{\text{max}}, \nonumber \\
+  w_{i,j}[M] &= w_{\text{max}} + (w_{i,j}[0] - w_{\text{max}})(1 - \Delta w_{+})^{M} .
+\end{align}
+This synapse weight resulting from discrete updates can be used as the weight value at the construction time,
+\begin{equation}
+  \hat{w}_{i,j}(t_{\text{c}}) = w_{i,j}[M] = w_{\text{max}} + (w_{i,j}[0] - w_{\text{max}})(1 - \Delta w_{+})^{M}. \label{eq:mSTDP_estimate_positive}
+\end{equation}
+
+This same approach can be taken to solve the weight calculation for a presynaptic neuron spike in the time window after the postsynaptic neuron spike.
+Using the abbreviation $\Delta w^{(f,g+1)}_{i,j} = -\Delta w_{-}$, the synapse weight resulting from $M$ updates under the mSTDP model may be calculated directly as,
+\begin{equation}
+  \hat{w}_{i,j}(t_{\text{c}}) = w_{\text{min}} + (w_{i,j}[0] - w_{\text{min}})(1 - \Delta w_{-})^{M}.  \label{eq:mSTDP_estimate_negative}
+\end{equation}
+See Appendix~\ref{appendix:sed:sec:exact_depression} for the full derivation.
+
+If the presynaptic neuron spikes both before and after the postsynaptic neuron inside the time window, the result of $M$ updates can be estimated using a similar though marginally more complex process.
+Given that the weight updates produced by the triplet are treated as two interdependent pairs of spikes by the mSTDP model, $M$ iterations of the triplet result in $M$ positive weight updates and $M$ negative weight updates. 
+The order of the updates must also be considered.
+See Appendix~\ref{appendix:sed:sec:exact_triplet} for a full derivation of the mSTDP weight estimate equation for a spike triplet.
+After $M$ iterations of the spike triplet the weight of the synapse can be estimated as, 
+\begin{equation}
+  \hat{w}_{i,j}(t_{\text{c}}) = A_{\text{ST}} + (w_{i.j}[0] - A_{\text{ST}})(1 - \Delta w_{+})^{M}(1 - \Delta w_{-})^{M}, \label{eq:mSTDP_estimate_triplet}
+\end{equation}
+where the mSTDP weight estimate asymptote for the spike triplet is,
+\begin{equation}
+  A_{\text{ST}} =  \frac{w_{\text{max}}\Delta w_{+}(1-\Delta w_{-})+ w_{\text{min}}\Delta w_{-}}{1 - (1 - \Delta w_{+})(1 - \Delta w_{-})}. 
+  \label{eq:triplet_asymptote_mstdp_exact}
+\end{equation}
+
+
+\subsubsection{Continuous Iteration Variable: Multiplicative STDP}
+\label{ch:sease:sec:continuous_approximation_of_mstdp}
+
+An approximate solution to the synapse weight estimates for multiplicative STDP may be sufficiently accurate and reduce the computational expense of the calculation.
+Although the formula for multiplicative STDP is applied discretely in weight updates, this formula can be approximated through treatment as a continuous function in the number of mSTDP iterations, $m$.
+The numerical outcome will be an approximation of a discrete number of mSTDP updates if $m$ is restricted to non-negative integers.
+In the continuous approximation of multiplicative STDP, the discrete change in weight from updates (Equations~\ref{eq:mstdp_positive} and \ref{eq:mstdp_negative}) is treated as equivalent to the derivative with respect to the number of updates,
+\begin{equation}
+  \dot{\hat{w}}_{i,j}(m) = \begin{cases} [w_{\text{max}} - w_{i,j}(m)] \cdot \Delta w_{+} & \text{if~} \Delta t^{(f,g)}_{i,j} < 0, \\
+    [w_{\text{min}} - w_{i,j}(m)] \cdot \Delta w_{-} & \text{if~} \Delta t^{(f,g)}_{i,j} \geq 0. \end{cases}
+\end{equation}
+Solving the differential equation for both of these cases the weight becomes
+\begin{equation}
+  \hat{w}_{i,j}(m) = \begin{cases} w_{\text{max}} + (w_{i,j}[0] - w_{\text{max}}) \cdot \exp(-m \cdot \Delta w_{+}) & \text{if~} \Delta t^{(f,g)}_{i,j} < 0, \\
+    w_{\text{min}} + (w_{i,j}[0] - w_{\text{min}}) \cdot \exp(-m \cdot \Delta w_{-}) & \text{if~} \Delta t^{(f,g)}_{i,j} \geq 0. \end{cases}
+\end{equation}
+See Appendix~\ref{appendix:sed:sec:approximate_pair} for the full derivation of this continuous approximation of positive and negative mSTDP.
+This approximation of the result of discrete updates can be used to calculate constructed synapse weights by setting the continuous variable equal to $M$, the assumed number of iterations of the relative spike timing (a non-negative integer value).
+The estimated synapse weight at the construction time then becomes
+\begin{equation}
+	\hat{w}_{i,j}(t_{\text{c}}) = \begin{cases} w_{\text{max}} + (w_{i,j}[0] - w_{\text{max}}) \cdot \exp(-M \cdot \Delta w_{+}) & \text{if~} \Delta t^{(f,g)}_{i,j} < 0, \\
+	w_{\text{min}} + (w_{i,j}[0] - w_{\text{min}}) \cdot \exp(-M \cdot \Delta w_{-}) & \text{if~} \Delta t^{(f,g)}_{i,j} \geq 0. \end{cases} \label{eq:mSTDP_estimate_continuous_pair}
+\end{equation}
+
+The continuous function approximation can also be developed for the case of a pre-post-pre spike triplet. 
+The continuous derivative of the synapse weight with respect to iterations is the combination of positive and negative weight updates,
+\begin{align}
+   \dot{\hat{w}}_{i,j}(m) &= [w_{\text{max}}-w_{i,j}(m)] \cdot \Delta w_{+} + [w_{\text{min}}-w_{i,j}(m)] \cdot \Delta w_{-} \nonumber \\
+     &= w_{\text{max}}\Delta w_{+} + w_{\text{min}}\Delta w_{-} - (\Delta w_{+} + \Delta w_{-}) \cdot w_{i,j}(m).
+\end{align}
+Solving the differential equation for an initial weight of $w_{i,j}[0]$ the weight can be found,
+\begin{equation}
+  \hat{w}_{i,j}(m) = A_{\text{STa}} + (w_{i,j}[0] - A_{\text{STa}}) \cdot \exp(-m\cdot[\Delta w_{+} + \Delta w_{-}]),
+  \label{eq:triplet_mstdp_ca}
+\end{equation}
+where the asymptote for the approximate estimate of weight developed through a spike triplet with mSTDP,
+\begin{equation}
+  A_{\text{STa}} = \frac{w_{\text{max}} \Delta w_{+} + w_{\text{min}} \Delta w_{-}}{\Delta w_{+} + \Delta w_{-}}.
+\end{equation} 
+Therefore, the synapse weight estimate at the time of construction is
+ \begin{equation}
+  \hat{w}_{i,j}(t_{\text{c}}) = A_{\text{STa}} + (w_{i,j}[0] - A_{\text{STa}}) \cdot \exp(-M\cdot [\Delta w_{+} + \Delta w_{-}]).
+  \label{eq:triplet_asymptote_mstdp_ca}
+\end{equation}
+See Appendix~\ref{appendix:sed:sec:approximate_triplet} for a derivation of the equations for estimating multiplicative STDP using continuous approximations of the iterations of relative spike timings.
+
+The rate of change of the discrete updates does not change continuously; therefore, the continuous approximation is predicted to have a small under-prediction of the total change in synapse weight from $M$ multiplicative STDP updates.
+Furthermore, the continuous approximation does not take into account that in a spike triplet the negative update occurs after the positive update.
+In discrete updates the positive weight update first increases the weight, causing the negative update to have a larger weight-dependent factor and larger negative update.
+The continuous approximation of iterations does not include this small bias towards a negative weight asymptote for spike triplets.
+
+
+\subsubsection{Predicted Convergence: Additive STDP}
+\label{ch:sease:sec:additive_STDP_convergence}
+
+Given past findings of additive STDP models resulting in convergence to bimodal distributions of weights \citep{Song2000}, it could be assumed that the number of prior repetitions of an observed spike train, $M$, is large and all synapse weights have converged.
+For a given or predicted postsynaptic neuron spike time, $t^{(f)}_{i}$, the result of convergence will be different for each of the four cases of presynaptic neuron activity in the eligibility time window.
+
+In the first case the presynaptic neuron does not spike in the eligibility time window; therefore, all activity of that presynaptic neuron is assumed to be uncorrelated with the postsynaptic neuron activity.
+Given the assumption that convergence has taken place, two responses to this observation are: 
+1) All past synaptic plasticity is assumed to be negligible; therefore, the synapse weight will be unchanged, remaining at the initial synapse weight, $w_{i,j}[0]$,
+\begin{equation}
+  \hat{w}_{i,j}(t_{\text{c}}) = w_{i,j}[0].
+\end{equation}
+2) The presynaptic neuron activity is assumed to be uncorrelated with the postsynaptic neuron activity and the synapse is depressed to the minimum value, % this synapse results in an unnecessary metabolic cost and other biological processes will reduced the weight to zero or prune the connection,
+\begin{equation}
+  \hat{w}_{i,j}(t_{\text{c}}) = w_{\min}.
+\end{equation}
+The convergence to the minimum weight can be produced for uncorrelated presynaptic and postsynaptic activity if the additive STDP model has a bias towards depression \citep{Song2000}.
+
+In the second case the presynaptic neuron spikes inside the time window prior to the postsynaptic neuron, $-T_{+} \leq \Delta t^{(f,g)}_{i,j} < 0$, resulting in a positive weight update.
+This relative spike timing is assumed to have occurred a large number of times prior to the start of the simulation; therefore, the synapse weight can be estimated as having converged to the maximum weight,
+\begin{equation}
+  \hat{w}_{i,j}(t_{\text{c}}) = w_{\text{max}}.
+\end{equation} 
+
+In the third case the presynaptic neuron spikes inside the time window after (or at) the postsynaptic neuron spike time, $0 \leq \Delta t^{(f,g+1)}_{i,j} \leq T_{-}$, resulting in a negative weight update.
+This relative spike timing is assumed to have occurred a large number of times prior to the start of the simulation; therefore, the synapse weight can be estimated as having converged to the minimum weight,
+\begin{equation}
+  \hat{w}_{i,j}(t_{\text{c}}) = w_{\text{min}}.
+\end{equation} 
+
+In the fourth case the presynaptic neuron spikes inside the eligibility time window both before and after the postsynaptic neuron spike.
+Assuming a sufficient number of past updates for synapse weights to have converged, the total change in weight produced by the positive and negative weight updates, $\Delta w^{(f,g)}_{i,j}+\Delta w^{(f,g+1)}_{i,j}$ may be positive, negative or zero.
+Therefore, the synapse weight may be estimated as,
+\begin{equation}
+  \hat{w}_{i,j}(t_{\text{c}}) = \begin{cases} w_{\text{max}}-\Delta w^{(f,g+1)}_{i,j} & \text{if } \Delta w^{(f,g)}_{i,j} > \Delta w^{(f,g+1)}_{i,j}, \\
+  w_{i,j}[0] & \text{if } \Delta w^{(f,g)}_{i,j} = \Delta w^{(f,g+1)}_{i,j}, \\
+  w_{\text{min}} & \text{if } \Delta w^{(f,g)}_{i,j} < \Delta w^{(f,g+1)}_{i,j}. \end{cases}
+\end{equation} 
+Note that the maximum final synapse weight is one negative update less than the hard-limit, $w_{\text{max}}-\Delta w^{(f,g+1)}_{i,j}$, due to the final positive weight update (which increases the synapse weight to the maximum, $w_{\text{max}}$) being followed by the final negative weight update.
+
+
+%\subsection{Implicit Assumptions}
+%\label{ch:sease:sec:implicit_assumptions}
+
+
+\section{Discussion}
+
+This chapter has introduced simulation expansion and a number of associated concepts, assumptions and processes for adding neurons and synapses to a simulation.
+These developments are aligned with a major goal of the thesis (Section~\ref{ch:raaol:research_frontier_and_gaps}): developing constructive algorithms that are compatible with simulations of biological neural systems.
+The concept of simulation expansion and the related assumptions have been logically constructed to enable the development of constructive algorithms that are compatible with simulations of biological neural systems and models of STDP.
+However, these assumptions and idealisations may result in brittle performance.
+As a result, the developed processes for synapse weight calculation (and later performance evaluation) will be tested in a range of conditions in the following chapters.
+
+%There are a large number of models for synaptic plasticity.
+Four sets of equations for calculating synapse weights have been presented in this chapter, based on either additive or multiplicative models of STDP.
+The selection of an approach to synapse weight calculation in a constructive algorithm should depend on the conditions and goals of the simulation.
+Simulated studies of synaptic plasticity may benefit from introducing new neurons with synapses that have experienced a low level of prior plasticity and adapting the constructed synapses.
+Simulations that aim to study the behaviour and function of mature neural systems may benefit from introducing new neurons with synapses that have weights near or at converged values.
+
+Simulations of biological neural systems may use a variety of plasticity models.
+Attractive aspects of the additive and multiplicative STDP rules include their simplicity, their wide use and study in spiking neural networks, and successful demonstrations of their learning capabilities \citep{Legenstein2005, Masquelier2008b}.
+A drawback of these STDP models is that they do not accurately reproduce observations that spike triplets and high spike rates can produce potentiation regardless of the relative timing of individual spikes \citep{Pfister2006, Graupner2012}.
+Equations for synapse construction may be developed from other models of plasticity; however, the synapse weight calculations may require additional assumptions about past activity and may increase in complexity.
+The development of synapse weight calculations for constructive expansion from alternative models of plasticity is an avenue for future work.
+
+The study of the performance of the constructive processes will progress methodically from the low-level performance of weight calculations to the high-level performance of spike latencies and spike pattern detection.
+Numerical values of synapse weights produced through constructive calculations and neurons simulated with STDP will be compared for different presynaptic activity conditions (Chapter~\ref{ch:validation_of_stdp_estimation}).
+The comparison of synapse weight calculations with the results of iterative updates through STDP for the ideal conditions assumed will performed to confirm the correctness of developed equations.
+The same comparisons are performed for different presynaptic spike noise conditions to examine relative sensitivities of synapse weight calculations for construction and the iterative simulation of STDP.
+
+Although plausible synapse weights are important, discrepancies in constructed synapse weights may be acceptable if the resulting spike timing or latency of the simulated neurons is comparable.
+The spike latencies of constructed postsynaptic neurons will be compared with simulated neurons that have synapses adapted iteratively through STDP (Chapter~\ref{ch:proxy_neuron_simulation_for_expansion}).
+If constructed and adapted neurons produce similar spike latencies relative to the start of a spike pattern this will be taken as evidence of construction producing a plausible neuron from the proposed assumptions for simulation expansion.
+
+The synapse weight calculation processes developed here require the spike time of a postsynaptic neuron that has not been constructed.
+There may be contexts where this spike time can be provided externally by the designer, resulting in a type of supervised learning.
+However, providing spike times to perform neuron construction increases the effort of the designer in producing input data and may be a non-trivial task in continuous simulations of spiking neural networks with complex inputs and activity.
+Unsupervised methods for the prediction of the spike times of surrounding postsynaptic neurons can be applied to a wider range of tasks and conditions, and may more easily scale to larger and more complex simulations.
+Chapter~\ref{ch:proxy_neuron_simulation_for_expansion} presents an unsupervised method for predicting the spike time of surrounding postsynaptic neurons.
+
+
+
+% ---------------------------------------------------------------------------
+%: ----------------------- end of thesis sub-document ------------------------
+% ---------------------------------------------------------------------------
+
